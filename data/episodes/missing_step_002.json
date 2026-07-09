@@ -1,0 +1,12 @@
+{
+  "episode_id": "missing_step_002",
+  "task_type": "missing_step",
+  "procedure": ["read_meter", "take_photo", "review_reading", "submit_result"],
+  "rules": [{"rule_id": "R_MISSING_002", "type": "precondition", "description": "submit_result requires take_photo and review_reading.", "trigger_event": "submit_result", "required_preconditions": ["take_photo", "review_reading"], "target_object": "meter_B", "severity": "medium", "violation_type": "missing_step"}],
+  "stream": [
+    {"t": 0, "observation_text": "Inspector reads meter B.", "observed_event": "read_meter", "objects": ["meter_B"], "person_state": {"person_1": {"region": "meter_room", "helmet": "on", "gloves": "on"}}, "device_state": {"meter_B": {"reading": "208.4"}}, "region_state": {}, "confidence": 0.95},
+    {"t": 1, "observation_text": "Inspector submits meter B result too early.", "observed_event": "submit_result", "objects": ["meter_B"], "person_state": {}, "device_state": {"meter_B": {"submitted": true}}, "region_state": {}, "confidence": 0.9}
+  ],
+  "ground_truth": {"violation": true, "violation_type": "missing_step", "violation_onset_time": 1, "earliest_valid_alarm_time": 1, "required_evidence": [0, 1], "reason": "submit_result occurred before take_photo and review_reading."},
+  "tool_costs": {"observe_current_window": 1, "get_recent_history": 2, "query_procedure": 1, "query_rule": 1, "detector": 2, "raise_alarm": 1, "continue": 0}
+}

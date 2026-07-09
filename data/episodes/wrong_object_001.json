@@ -1,0 +1,12 @@
+{
+  "episode_id": "wrong_object_001",
+  "task_type": "wrong_object",
+  "procedure": ["inspect_device_A", "operate_device_A", "review_device_A"],
+  "rules": [{"rule_id": "R_OBJECT_001", "type": "object_match", "description": "operate_device_B is not the target device.", "trigger_event": "operate_device_B", "required_preconditions": ["inspect_device_A"], "target_object": "device_A", "severity": "high", "violation_type": "wrong_object"}],
+  "stream": [
+    {"t": 0, "observation_text": "Inspector inspects device A.", "observed_event": "inspect_device_A", "objects": ["person_1", "device_A"], "person_state": {"person_1": {"region": "device_area_A", "helmet": "on", "gloves": "on"}}, "device_state": {"device_A": {"status": "idle"}}, "region_state": {}, "confidence": 0.94},
+    {"t": 1, "observation_text": "Inspector operates device B.", "observed_event": "operate_device_B", "objects": ["person_1", "device_B"], "person_state": {"person_1": {"region": "device_area_B", "helmet": "on", "gloves": "on"}}, "device_state": {"device_B": {"status": "operated"}}, "region_state": {}, "confidence": 0.92}
+  ],
+  "ground_truth": {"violation": true, "violation_type": "wrong_object", "violation_onset_time": 1, "earliest_valid_alarm_time": 1, "required_evidence": [0, 1], "reason": "The operated object device_B does not match target device_A."},
+  "tool_costs": {"observe_current_window": 1, "get_recent_history": 2, "query_procedure": 1, "query_rule": 1, "detector": 2, "raise_alarm": 1, "continue": 0}
+}

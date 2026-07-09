@@ -1,0 +1,12 @@
+{
+  "episode_id": "safety_rule_001",
+  "task_type": "safety_rule_violation",
+  "procedure": ["arrive_area", "check_ppe", "enter_high_voltage_area", "inspect_cabinet"],
+  "rules": [{"rule_id": "R_SAFETY_001", "type": "safety", "description": "Entering high voltage area requires helmet and gloves.", "trigger_event": "enter_high_voltage_area", "required_preconditions": [], "target_object": "person_1", "target_region": "high_voltage_area", "required_ppe": ["helmet", "gloves"], "severity": "high", "violation_type": "safety_rule_violation"}],
+  "stream": [
+    {"t": 0, "observation_text": "Inspector arrives near the high voltage area.", "observed_event": "arrive_area", "objects": ["person_1"], "person_state": {"person_1": {"region": "entrance", "helmet": "on", "gloves": "off"}}, "device_state": {}, "region_state": {"high_voltage_area": {"risk_level": "high"}}, "confidence": 0.94},
+    {"t": 1, "observation_text": "Inspector enters high voltage area without gloves.", "observed_event": "enter_high_voltage_area", "objects": ["person_1"], "person_state": {"person_1": {"region": "high_voltage_area", "helmet": "on", "gloves": "off"}}, "device_state": {}, "region_state": {"high_voltage_area": {"risk_level": "high"}}, "confidence": 0.93}
+  ],
+  "ground_truth": {"violation": true, "violation_type": "safety_rule_violation", "violation_onset_time": 1, "earliest_valid_alarm_time": 1, "required_evidence": [0, 1], "reason": "person_1 entered high_voltage_area without gloves."},
+  "tool_costs": {"observe_current_window": 1, "get_recent_history": 2, "query_procedure": 1, "query_rule": 1, "detector": 2, "raise_alarm": 1, "continue": 0}
+}

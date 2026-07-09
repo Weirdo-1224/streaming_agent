@@ -1,0 +1,13 @@
+{
+  "episode_id": "missing_step_001",
+  "task_type": "missing_step",
+  "procedure": ["read_meter", "take_photo", "review_reading", "submit_result"],
+  "rules": [{"rule_id": "R_MISSING_001", "type": "precondition", "description": "submit_result requires review_reading.", "trigger_event": "submit_result", "required_preconditions": ["review_reading"], "target_object": "meter_A", "severity": "medium", "violation_type": "missing_step"}],
+  "stream": [
+    {"t": 0, "observation_text": "Inspector reads meter A.", "observed_event": "read_meter", "objects": ["meter_A"], "person_state": {"person_1": {"region": "meter_room", "helmet": "on", "gloves": "on"}}, "device_state": {"meter_A": {"reading": "104.2"}}, "region_state": {}, "confidence": 0.95},
+    {"t": 1, "observation_text": "Inspector takes a photo of meter A.", "observed_event": "take_photo", "objects": ["meter_A", "camera"], "person_state": {}, "device_state": {}, "region_state": {}, "confidence": 0.93},
+    {"t": 2, "observation_text": "Inspector submits the result without review.", "observed_event": "submit_result", "objects": ["meter_A"], "person_state": {}, "device_state": {"meter_A": {"submitted": true}}, "region_state": {}, "confidence": 0.91}
+  ],
+  "ground_truth": {"violation": true, "violation_type": "missing_step", "violation_onset_time": 2, "earliest_valid_alarm_time": 2, "required_evidence": [0, 1, 2], "reason": "submit_result occurred before review_reading."},
+  "tool_costs": {"observe_current_window": 1, "get_recent_history": 2, "query_procedure": 1, "query_rule": 1, "detector": 2, "raise_alarm": 1, "continue": 0}
+}

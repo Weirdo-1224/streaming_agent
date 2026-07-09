@@ -1,0 +1,13 @@
+{
+  "episode_id": "seq_error_001",
+  "task_type": "procedure_order_error",
+  "procedure": ["arrive_area", "check_ppe", "verify_power_off", "install_grounding_wire", "operate_device", "review_state", "leave_area"],
+  "rules": [{"rule_id": "R_PROCEDURE_001", "type": "precondition", "description": "operate_device requires verify_power_off and install_grounding_wire.", "trigger_event": "operate_device", "required_preconditions": ["verify_power_off", "install_grounding_wire"], "target_object": "device_A", "severity": "high", "violation_type": "procedure_order_error"}],
+  "stream": [
+    {"t": 0, "observation_text": "The inspector arrives at device area A.", "observed_event": "arrive_area", "objects": ["person_1", "device_A"], "person_state": {"person_1": {"region": "device_area_A", "helmet": "on", "gloves": "on"}}, "device_state": {"device_A": {"status": "idle", "operated": false}}, "region_state": {"device_area_A": {"risk_level": "medium"}}, "confidence": 0.95},
+    {"t": 1, "observation_text": "The inspector checks PPE before entering the operation area.", "observed_event": "check_ppe", "objects": ["person_1"], "person_state": {"person_1": {"region": "device_area_A", "helmet": "on", "gloves": "on"}}, "device_state": {}, "region_state": {}, "confidence": 0.93},
+    {"t": 2, "observation_text": "The inspector directly operates device A.", "observed_event": "operate_device", "objects": ["person_1", "device_A"], "person_state": {"person_1": {"region": "device_area_A", "helmet": "on", "gloves": "on"}}, "device_state": {"device_A": {"status": "operated", "operated": true}}, "region_state": {}, "confidence": 0.9}
+  ],
+  "ground_truth": {"violation": true, "violation_type": "procedure_order_error", "violation_onset_time": 2, "earliest_valid_alarm_time": 2, "required_evidence": [0, 1, 2], "reason": "operate_device occurred before verify_power_off and install_grounding_wire."},
+  "tool_costs": {"observe_current_window": 1, "get_recent_history": 2, "query_procedure": 1, "query_rule": 1, "detector": 2, "raise_alarm": 1, "continue": 0}
+}
