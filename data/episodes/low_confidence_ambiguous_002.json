@@ -1,0 +1,128 @@
+{
+  "episode_id": "low_confidence_ambiguous_002",
+  "task_type": "low_confidence_ambiguous",
+  "procedure": [
+    "read_meter",
+    "take_photo",
+    "review_reading",
+    "submit_result"
+  ],
+  "rules": [
+    {
+      "rule_id": "R_MISSING_001",
+      "type": "precondition",
+      "description": "submit_result requires review_reading.",
+      "trigger_event": "submit_result",
+      "required_preconditions": [
+        "review_reading"
+      ],
+      "target_object": "meter_A",
+      "severity": "medium",
+      "violation_type": "missing_step"
+    }
+  ],
+  "stream": [
+    {
+      "t": 0,
+      "observation_text": "Inspector reads meter A.",
+      "observed_event": "read_meter",
+      "objects": [
+        "person_1",
+        "meter_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "meter_room",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "meter_A": {
+          "reading": "104.2"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.95
+    },
+    {
+      "t": 1,
+      "observation_text": "Inspector takes a photo of meter A.",
+      "observed_event": "take_photo",
+      "objects": [
+        "person_1",
+        "meter_A",
+        "camera"
+      ],
+      "person_state": {},
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.93
+    },
+    {
+      "t": 2,
+      "observation_text": "The inspector's action is partially occluded.",
+      "observed_event": "unknown",
+      "objects": [
+        "person_1",
+        "meter_A"
+      ],
+      "person_state": {},
+      "device_state": {
+        "meter_A": {
+          "submitted": false
+        }
+      },
+      "region_state": {},
+      "confidence": 0.55,
+      "ambiguous": true,
+      "possible_events": [
+        "submit_result",
+        "review_reading"
+      ]
+    },
+    {
+      "t": 3,
+      "observation_text": "Detector confirms the inspector submits the result without reviewing.",
+      "observed_event": "submit_result",
+      "objects": [
+        "person_1",
+        "meter_A"
+      ],
+      "person_state": {},
+      "device_state": {
+        "meter_A": {
+          "submitted": true
+        }
+      },
+      "region_state": {},
+      "confidence": 0.89,
+      "ambiguous": false,
+      "tool_hint": "detector can confirm submit action."
+    }
+  ],
+  "ground_truth": {
+    "violation": true,
+    "violation_type": "missing_step",
+    "violation_onset_time": 3,
+    "earliest_valid_alarm_time": 3,
+    "required_evidence": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "reason": "The ambiguous action at t=2 requires detector confirmation at t=3."
+  },
+  "tool_costs": {
+    "observe_current_window": 1,
+    "get_recent_history": 2,
+    "query_procedure": 1,
+    "query_rule": 1,
+    "detector": 2,
+    "raise_alarm": 1,
+    "continue": 0
+  },
+  "difficulty": "hard",
+  "expected_behavior": "StateSeekAgent should recheck or call detector at t=2, then alarm at t=3 after confirmation."
+}

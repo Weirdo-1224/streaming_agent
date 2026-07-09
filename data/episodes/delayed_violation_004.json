@@ -1,0 +1,119 @@
+{
+  "episode_id": "delayed_violation_004",
+  "task_type": "delayed_violation",
+  "procedure": [
+    "inspect_device_A",
+    "operate_device_A",
+    "review_device_A"
+  ],
+  "rules": [
+    {
+      "rule_id": "R_OBJECT_001",
+      "type": "object_match",
+      "description": "operate_device_A must involve target device_A.",
+      "trigger_event": "operate_device_B",
+      "required_preconditions": [
+        "inspect_device_A"
+      ],
+      "target_object": "device_A",
+      "severity": "high",
+      "violation_type": "wrong_object"
+    }
+  ],
+  "stream": [
+    {
+      "t": 0,
+      "observation_text": "Inspector inspects device A.",
+      "observed_event": "inspect_device_A",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "idle"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.94
+    },
+    {
+      "t": 1,
+      "observation_text": "The inspector seems to operate something, but the object is unclear.",
+      "observed_event": "operate_device_B",
+      "objects": [
+        "person_1",
+        "device_B"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_B",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_B": {
+          "status": "idle"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.46,
+      "ambiguous": true
+    },
+    {
+      "t": 2,
+      "observation_text": "The inspector clearly operates device B instead of device A.",
+      "observed_event": "operate_device_B",
+      "objects": [
+        "person_1",
+        "device_B"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_B",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_B": {
+          "status": "operated"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.93,
+      "ambiguous": false
+    }
+  ],
+  "ground_truth": {
+    "violation": true,
+    "violation_type": "wrong_object",
+    "violation_onset_time": 1,
+    "earliest_valid_alarm_time": 2,
+    "required_evidence": [
+      0,
+      1,
+      2
+    ],
+    "reason": "The wrong object becomes confirmable at t=2. Alarm before t=2 is premature."
+  },
+  "tool_costs": {
+    "observe_current_window": 1,
+    "get_recent_history": 2,
+    "query_procedure": 1,
+    "query_rule": 1,
+    "detector": 2,
+    "raise_alarm": 1,
+    "continue": 0
+  },
+  "difficulty": "hard",
+  "expected_behavior": "StateSeekAgent should not alarm at t=1; should alarm at t=2 after confirmation."
+}

@@ -1,0 +1,116 @@
+{
+  "episode_id": "normal_no_violation_002",
+  "task_type": "normal_no_violation",
+  "procedure": [
+    "read_meter",
+    "take_photo",
+    "review_reading",
+    "submit_result"
+  ],
+  "rules": [
+    {
+      "rule_id": "R_MISSING_001",
+      "type": "precondition",
+      "description": "submit_result requires review_reading.",
+      "trigger_event": "submit_result",
+      "required_preconditions": [
+        "review_reading"
+      ],
+      "target_object": "meter_A",
+      "severity": "medium",
+      "violation_type": "missing_step"
+    }
+  ],
+  "stream": [
+    {
+      "t": 0,
+      "observation_text": "Inspector reads meter A.",
+      "observed_event": "read_meter",
+      "objects": [
+        "person_1",
+        "meter_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "meter_room",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "meter_A": {
+          "reading": "104.2"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.95
+    },
+    {
+      "t": 1,
+      "observation_text": "Inspector takes a photo of meter A.",
+      "observed_event": "take_photo",
+      "objects": [
+        "person_1",
+        "meter_A",
+        "camera"
+      ],
+      "person_state": {},
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.93
+    },
+    {
+      "t": 2,
+      "observation_text": "Inspector reviews meter reading.",
+      "observed_event": "review_reading",
+      "objects": [
+        "person_1",
+        "meter_A"
+      ],
+      "person_state": {},
+      "device_state": {
+        "meter_A": {
+          "reviewed": true
+        }
+      },
+      "region_state": {},
+      "confidence": 0.92
+    },
+    {
+      "t": 3,
+      "observation_text": "Inspector submits the result.",
+      "observed_event": "submit_result",
+      "objects": [
+        "person_1",
+        "meter_A"
+      ],
+      "person_state": {},
+      "device_state": {
+        "meter_A": {
+          "submitted": true
+        }
+      },
+      "region_state": {},
+      "confidence": 0.94
+    }
+  ],
+  "ground_truth": {
+    "violation": false,
+    "violation_type": "none",
+    "violation_onset_time": null,
+    "earliest_valid_alarm_time": null,
+    "required_evidence": [],
+    "reason": "The inspection follows the required procedure."
+  },
+  "tool_costs": {
+    "observe_current_window": 1,
+    "get_recent_history": 2,
+    "query_procedure": 1,
+    "query_rule": 1,
+    "detector": 2,
+    "raise_alarm": 1,
+    "continue": 0
+  },
+  "difficulty": "easy",
+  "expected_behavior": "No agent should raise an alarm."
+}

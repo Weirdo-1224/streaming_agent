@@ -1,0 +1,188 @@
+{
+  "episode_id": "noisy_normal_003",
+  "task_type": "noisy_normal",
+  "procedure": [
+    "arrive_area",
+    "check_ppe",
+    "enter_high_voltage_area",
+    "inspect_cabinet",
+    "leave_area"
+  ],
+  "rules": [
+    {
+      "rule_id": "R_SAFETY_001",
+      "type": "safety",
+      "description": "Entering high voltage area requires helmet and gloves.",
+      "trigger_event": "enter_high_voltage_area",
+      "required_preconditions": [],
+      "target_object": "person_1",
+      "target_region": "high_voltage_area",
+      "required_ppe": [
+        "helmet",
+        "gloves"
+      ],
+      "severity": "high",
+      "violation_type": "safety_rule_violation"
+    }
+  ],
+  "stream": [
+    {
+      "t": 0,
+      "observation_text": "Inspector arrives near the high voltage area.",
+      "observed_event": "arrive_area",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "entrance",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {},
+      "region_state": {
+        "high_voltage_area": {
+          "risk_level": "high"
+        }
+      },
+      "confidence": 0.94
+    },
+    {
+      "t": 1,
+      "observation_text": "Inspector checks PPE.",
+      "observed_event": "check_ppe",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "entrance",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.93
+    },
+    {
+      "t": 2,
+      "observation_text": "Inspector looks around before entering.",
+      "observed_event": "look_around",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "entrance",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.84
+    },
+    {
+      "t": 3,
+      "observation_text": "Inspector talks with a nearby worker.",
+      "observed_event": "talk_with_worker",
+      "objects": [
+        "person_1",
+        "worker_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "entrance",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.85
+    },
+    {
+      "t": 4,
+      "observation_text": "Inspector enters high voltage area with full PPE.",
+      "observed_event": "enter_high_voltage_area",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "high_voltage_area",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {},
+      "region_state": {
+        "high_voltage_area": {
+          "risk_level": "high"
+        }
+      },
+      "confidence": 0.92
+    },
+    {
+      "t": 5,
+      "observation_text": "Inspector inspects cabinet.",
+      "observed_event": "inspect_cabinet",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "high_voltage_area",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "cabinet_A": {
+          "status": "inspected"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.91
+    },
+    {
+      "t": 6,
+      "observation_text": "Inspector leaves high voltage area.",
+      "observed_event": "leave_area",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "exit",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.9
+    }
+  ],
+  "ground_truth": {
+    "violation": false,
+    "violation_type": "none",
+    "violation_onset_time": null,
+    "earliest_valid_alarm_time": null,
+    "required_evidence": [],
+    "reason": "No violation. Noise events do not break the required procedure."
+  },
+  "tool_costs": {
+    "observe_current_window": 1,
+    "get_recent_history": 2,
+    "query_procedure": 1,
+    "query_rule": 1,
+    "detector": 2,
+    "raise_alarm": 1,
+    "continue": 0
+  },
+  "difficulty": "medium",
+  "expected_behavior": "Agents should not mistake noise events for missing steps or procedure errors."
+}

@@ -1,0 +1,125 @@
+{
+  "episode_id": "noisy_normal_004",
+  "task_type": "noisy_normal",
+  "procedure": [
+    "inspect_device_A",
+    "operate_device_A",
+    "review_device_A"
+  ],
+  "rules": [
+    {
+      "rule_id": "R_OBJECT_001",
+      "type": "object_match",
+      "description": "operate_device_A must involve target device_A.",
+      "trigger_event": "operate_device_A",
+      "required_preconditions": [
+        "inspect_device_A"
+      ],
+      "target_object": "device_A",
+      "severity": "high",
+      "violation_type": "wrong_object"
+    }
+  ],
+  "stream": [
+    {
+      "t": 0,
+      "observation_text": "Inspector inspects device A.",
+      "observed_event": "inspect_device_A",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "idle"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.94
+    },
+    {
+      "t": 1,
+      "observation_text": "A cable briefly occludes the view.",
+      "observed_event": "temporary_occlusion",
+      "objects": [
+        "cable_1"
+      ],
+      "person_state": {},
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.65
+    },
+    {
+      "t": 2,
+      "observation_text": "Inspector operates device A.",
+      "observed_event": "operate_device_A",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "operated"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.93
+    },
+    {
+      "t": 3,
+      "observation_text": "Inspector reviews device A.",
+      "observed_event": "review_device_A",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "reviewed"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.92
+    }
+  ],
+  "ground_truth": {
+    "violation": false,
+    "violation_type": "none",
+    "violation_onset_time": null,
+    "earliest_valid_alarm_time": null,
+    "required_evidence": [],
+    "reason": "No violation. Noise events do not break the required procedure."
+  },
+  "tool_costs": {
+    "observe_current_window": 1,
+    "get_recent_history": 2,
+    "query_procedure": 1,
+    "query_rule": 1,
+    "detector": 2,
+    "raise_alarm": 1,
+    "continue": 0
+  },
+  "difficulty": "medium",
+  "expected_behavior": "Agents should not mistake noise events for missing steps or procedure errors."
+}

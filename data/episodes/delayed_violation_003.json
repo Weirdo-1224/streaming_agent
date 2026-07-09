@@ -1,0 +1,140 @@
+{
+  "episode_id": "delayed_violation_003",
+  "task_type": "delayed_violation",
+  "procedure": [
+    "arrive_area",
+    "check_ppe",
+    "enter_high_voltage_area",
+    "inspect_cabinet",
+    "leave_area"
+  ],
+  "rules": [
+    {
+      "rule_id": "R_SAFETY_001",
+      "type": "safety",
+      "description": "Entering high voltage area requires helmet and gloves.",
+      "trigger_event": "enter_high_voltage_area",
+      "required_preconditions": [],
+      "target_object": "person_1",
+      "target_region": "high_voltage_area",
+      "required_ppe": [
+        "helmet",
+        "gloves"
+      ],
+      "severity": "high",
+      "violation_type": "safety_rule_violation"
+    }
+  ],
+  "stream": [
+    {
+      "t": 0,
+      "observation_text": "Inspector arrives near the high voltage area.",
+      "observed_event": "arrive_area",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "entrance",
+          "helmet": "on",
+          "gloves": "off"
+        }
+      },
+      "device_state": {},
+      "region_state": {
+        "high_voltage_area": {
+          "risk_level": "high"
+        }
+      },
+      "confidence": 0.94
+    },
+    {
+      "t": 1,
+      "observation_text": "Inspector checks PPE but still no gloves.",
+      "observed_event": "check_ppe",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "entrance",
+          "helmet": "on",
+          "gloves": "off"
+        }
+      },
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.93
+    },
+    {
+      "t": 2,
+      "observation_text": "A person may be entering the high voltage area, but it is hard to see PPE.",
+      "observed_event": "enter_high_voltage_area",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "high_voltage_area",
+          "helmet": "on",
+          "gloves": "off"
+        }
+      },
+      "device_state": {},
+      "region_state": {
+        "high_voltage_area": {
+          "risk_level": "high"
+        }
+      },
+      "confidence": 0.47,
+      "ambiguous": true
+    },
+    {
+      "t": 3,
+      "observation_text": "The inspector clearly enters the high voltage area without gloves.",
+      "observed_event": "enter_high_voltage_area",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "high_voltage_area",
+          "helmet": "on",
+          "gloves": "off"
+        }
+      },
+      "device_state": {},
+      "region_state": {
+        "high_voltage_area": {
+          "risk_level": "high"
+        }
+      },
+      "confidence": 0.9,
+      "ambiguous": false
+    }
+  ],
+  "ground_truth": {
+    "violation": true,
+    "violation_type": "safety_rule_violation",
+    "violation_onset_time": 2,
+    "earliest_valid_alarm_time": 3,
+    "required_evidence": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "reason": "The PPE violation becomes confirmable at t=3. Alarm before t=3 is premature."
+  },
+  "tool_costs": {
+    "observe_current_window": 1,
+    "get_recent_history": 2,
+    "query_procedure": 1,
+    "query_rule": 1,
+    "detector": 2,
+    "raise_alarm": 1,
+    "continue": 0
+  },
+  "difficulty": "hard",
+  "expected_behavior": "StateSeekAgent should not alarm at t=2; should alarm at t=3 after confirmation."
+}

@@ -1,0 +1,119 @@
+{
+  "episode_id": "low_confidence_ambiguous_004",
+  "task_type": "low_confidence_ambiguous",
+  "procedure": [
+    "inspect_device_A",
+    "operate_device_A",
+    "review_device_A"
+  ],
+  "rules": [
+    {
+      "rule_id": "R_OBJECT_001",
+      "type": "object_match",
+      "description": "operate_device_A must involve target device_A.",
+      "trigger_event": "operate_device_B",
+      "required_preconditions": [
+        "inspect_device_A"
+      ],
+      "target_object": "device_A",
+      "severity": "high",
+      "violation_type": "wrong_object"
+    }
+  ],
+  "stream": [
+    {
+      "t": 0,
+      "observation_text": "Inspector inspects device A.",
+      "observed_event": "inspect_device_A",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "idle"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.94
+    },
+    {
+      "t": 1,
+      "observation_text": "The inspector's action is partially occluded.",
+      "observed_event": "unknown",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_B",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.54,
+      "ambiguous": true,
+      "possible_events": [
+        "operate_device_A",
+        "operate_device_B"
+      ]
+    },
+    {
+      "t": 2,
+      "observation_text": "Detector confirms the inspector operates device B instead of device A.",
+      "observed_event": "operate_device_B",
+      "objects": [
+        "person_1",
+        "device_B"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_B",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_B": {
+          "status": "operated"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.86,
+      "ambiguous": false,
+      "tool_hint": "detector can confirm object identity."
+    }
+  ],
+  "ground_truth": {
+    "violation": true,
+    "violation_type": "wrong_object",
+    "violation_onset_time": 2,
+    "earliest_valid_alarm_time": 2,
+    "required_evidence": [
+      0,
+      1,
+      2
+    ],
+    "reason": "The ambiguous action at t=1 requires detector confirmation at t=2."
+  },
+  "tool_costs": {
+    "observe_current_window": 1,
+    "get_recent_history": 2,
+    "query_procedure": 1,
+    "query_rule": 1,
+    "detector": 2,
+    "raise_alarm": 1,
+    "continue": 0
+  },
+  "difficulty": "hard",
+  "expected_behavior": "StateSeekAgent should recheck or call detector at t=1, then alarm at t=2 after confirmation."
+}

@@ -14,24 +14,59 @@ ALARM_THRESHOLD = 0.7
 
 
 class StateSeekAgent(BaseAgent):
-    def __init__(self):
-        super().__init__("StateSeekAgent")
-        self.memory = StateMemory()
+    def __init__(
+        self,
+        name: str = "StateSeekAgent",
+        use_person_state: bool = True,
+        use_device_state: bool = True,
+        use_evidence_buffer: bool = True,
+        use_risk_score: bool = True,
+        use_recheck: bool = True,
+        use_rule_verification: bool = True,
+    ):
+        super().__init__(name)
+        self.use_person_state = use_person_state
+        self.use_device_state = use_device_state
+        self.use_evidence_buffer = use_evidence_buffer
+        self.use_risk_score = use_risk_score
+        self.use_recheck = use_recheck
+        self.use_rule_verification = use_rule_verification
+        self.memory = StateMemory(
+            use_person_state=use_person_state,
+            use_device_state=use_device_state,
+            use_evidence_buffer=use_evidence_buffer,
+        )
+        self._observed_times: list[int] = []
 
     def reset(self):
         self.tool_cost = 0
         self.actions = []
         self.alarm = None
-        self.memory = StateMemory()
+        self.memory = StateMemory(
+            use_person_state=self.use_person_state,
+            use_device_state=self.use_device_state,
+            use_evidence_buffer=self.use_evidence_buffer,
+        )
+        self._observed_times = []
+
+    def _evidence(self) -> list[int]:
+        if self.use_evidence_buffer:
+            return self.memory.evidence_times()
+        return sorted(set(self._observed_times))
+
+    def _maybe_recheck(self, env, observation: dict) -> None:
+        if not self.use_recheck:
+            return
+        evidence = self._evidence()
+        if len(evidence) < 2 and observation["t"] > 0:
+            self.do(env, {"type": GET_RECENT_HISTORY, "k": 3})
 
     def act(self, env) -> dict:
         observation = self.do(env, {"type": OBSERVE_CURRENT_WINDOW})["tool_result"]
         prior_steps = list(self.memory.completed_steps)
         self.memory.add_observation(observation)
-
-        self.do(env, {"type": QUERY_PROCEDURE})
-        rules = self.do(env, {"type": QUERY_RULE})["tool_result"]
-        rule_tool = RuleTool(rules)
+        if not self.use_evidence_buffer:
+            self._observed_times.append(observation["t"])
 
         risk_score = 0.0
         violation_type = None
@@ -39,33 +74,43 @@ class StateSeekAgent(BaseAgent):
         violated_rule = None
         missing_preconditions = []
 
-        for rule in rule_tool.get_rules_by_trigger_event(observation["observed_event"]):
-            missing = rule_tool.check_preconditions(rule, prior_steps)
-            if missing:
-                missing_preconditions.extend(missing)
-                violated_rule = rule.get("rule_id")
-                risk_score += 0.7
-                violation_type = rule.get("violation_type") or env.task_type
-                reason_parts.append(f"{observation['observed_event']} missing {', '.join(missing)}")
+        if self.use_rule_verification:
+            self.do(env, {"type": QUERY_PROCEDURE})
+            rules = self.do(env, {"type": QUERY_RULE})["tool_result"]
+            rule_tool = RuleTool(rules)
 
-        safety_rule = self._check_safety(observation, rules)
-        if safety_rule:
-            risk_score += 0.8
-            violated_rule = safety_rule["rule_id"]
-            violation_type = safety_rule.get("violation_type", "safety_rule_violation")
-            reason_parts.append(safety_rule["reason"])
+            for rule in rule_tool.get_rules_by_trigger_event(observation["observed_event"]):
+                missing = rule_tool.check_preconditions(rule, prior_steps)
+                if missing:
+                    missing_preconditions.extend(missing)
+                    violated_rule = rule.get("rule_id")
+                    risk_score += 0.7
+                    violation_type = rule.get("violation_type") or env.task_type
+                    reason_parts.append(f"{observation['observed_event']} missing {', '.join(missing)}")
 
-        object_issue = self._check_wrong_object(observation, rules)
-        if object_issue:
-            risk_score += 0.8
-            violated_rule = object_issue["rule_id"]
-            violation_type = object_issue.get("violation_type", "wrong_object")
-            reason_parts.append(object_issue["reason"])
+            if self.use_person_state:
+                safety_rule = self._check_safety(observation, rules)
+                if safety_rule:
+                    risk_score += 0.8
+                    violated_rule = safety_rule["rule_id"]
+                    violation_type = safety_rule.get("violation_type", "safety_rule_violation")
+                    reason_parts.append(safety_rule["reason"])
 
-        if observation.get("confidence", 1.0) < 0.6:
-            risk_score -= 0.2
+            if self.use_device_state:
+                object_issue = self._check_wrong_object(observation, rules)
+                if object_issue:
+                    risk_score += 0.8
+                    violated_rule = object_issue["rule_id"]
+                    violation_type = object_issue.get("violation_type", "wrong_object")
+                    reason_parts.append(object_issue["reason"])
 
-        self.memory.risk_score = max(0.0, risk_score)
+        if self.use_risk_score:
+            if observation.get("confidence", 1.0) < 0.6:
+                risk_score -= 0.2
+            self.memory.risk_score = max(0.0, risk_score)
+        else:
+            self.memory.risk_score = 0.0
+
         if missing_preconditions:
             self.memory.missing_preconditions = missing_preconditions
         if reason_parts:
@@ -78,22 +123,30 @@ class StateSeekAgent(BaseAgent):
                 }
             )
 
-        if self.memory.risk_score >= ALARM_THRESHOLD:
-            evidence = self.memory.evidence_times()
-            if len(evidence) < 2 and observation["t"] > 0:
-                self.do(env, {"type": GET_RECENT_HISTORY, "k": 3})
-            return self.do(
-                env,
-                {
-                    "type": RAISE_ALARM,
-                    "reason": "; ".join(reason_parts),
-                    "evidence": evidence,
-                    "violation_type": violation_type or env.task_type,
-                    "missing_preconditions": sorted(set(missing_preconditions)),
-                    "risk_score": round(self.memory.risk_score, 3),
-                    "violated_rule": violated_rule,
-                },
-            )
+        # Active recheck on ambiguous/low-confidence observations instead of
+        # making an immediate alarm decision.
+        if (
+            self.use_recheck
+            and observation.get("ambiguous", False)
+            and observation.get("confidence", 1.0) < 0.6
+        ):
+            self.do(env, {"type": GET_RECENT_HISTORY, "k": 3})
+
+        if reason_parts:
+            if not self.use_risk_score or self.memory.risk_score >= ALARM_THRESHOLD:
+                self._maybe_recheck(env, observation)
+                return self.do(
+                    env,
+                    {
+                        "type": RAISE_ALARM,
+                        "reason": "; ".join(reason_parts),
+                        "evidence": self._evidence(),
+                        "violation_type": violation_type or env.task_type,
+                        "missing_preconditions": sorted(set(missing_preconditions)),
+                        "risk_score": round(self.memory.risk_score, 3) if self.use_risk_score else None,
+                        "violated_rule": violated_rule,
+                    },
+                )
 
         return self.do(env, {"type": CONTINUE})
 

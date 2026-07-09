@@ -1,4 +1,9 @@
+from src.agents.rule_only_agent import RuleOnlyStreamingAgent
+from src.agents.stateseek_agent import StateSeekAgent
+from src.agents.summary_agent import SummaryAgent
 from src.env.streaming_patrol_env import StreamingPatrolEnv
+from src.eval.evaluator import Evaluator
+from src.utils.json_loader import load_episodes
 
 
 def sample_episode():
@@ -55,6 +60,17 @@ def test_current_window_and_history_never_include_future():
     assert all(item["t"] <= env.current_time for item in history)
 
 
+def test_get_recent_history_never_returns_future_windows():
+    env = StreamingPatrolEnv(sample_episode())
+    env.reset()
+
+    for _ in range(len(sample_episode()["stream"])):
+        history = env.get_recent_history(10)
+        assert all(item["t"] <= env.current_time for item in history)
+        if env.current_t_index < len(sample_episode()["stream"]) - 1:
+            env.advance_time()
+
+
 def test_step_never_returns_ground_truth():
     env = StreamingPatrolEnv(sample_episode())
     env.reset()
@@ -69,3 +85,41 @@ def test_env_does_not_expose_public_stream_attribute():
     env = StreamingPatrolEnv(sample_episode())
 
     assert not hasattr(env, "stream")
+
+
+def _run_agent(agent, episode):
+    env = StreamingPatrolEnv(episode)
+    env.reset()
+    agent.reset()
+    while True:
+        agent.act(env)
+        if env.is_done():
+            break
+        env.advance_time()
+    return agent.result(episode["episode_id"])
+
+
+def test_no_agent_accesses_future_stream():
+    episodes = load_episodes("data/episodes")
+    evaluator = Evaluator()
+    agents = (
+        SummaryAgent(),
+        StateSeekAgent(name="StateSeekAgent_full"),
+        RuleOnlyStreamingAgent(),
+        StateSeekAgent(name="StateSeekAgent_no_person_state", use_person_state=False),
+        StateSeekAgent(name="StateSeekAgent_no_device_state", use_device_state=False),
+        StateSeekAgent(name="StateSeekAgent_no_evidence_buffer", use_evidence_buffer=False),
+        StateSeekAgent(name="StateSeekAgent_no_risk_score", use_risk_score=False),
+        StateSeekAgent(name="StateSeekAgent_no_recheck", use_recheck=False),
+    )
+
+    for episode in episodes:
+        for agent in agents:
+            result = _run_agent(agent, episode)
+            metrics = evaluator.evaluate_episode(episode, result)
+            assert metrics["causal_valid"] is True, (
+                f"{agent.name} on {episode['episode_id']} has evidence after alarm time"
+            )
+            assert "ground_truth" not in str(result), (
+                f"{agent.name} on {episode['episode_id']} may have accessed ground truth"
+            )

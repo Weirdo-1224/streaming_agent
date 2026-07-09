@@ -1,0 +1,123 @@
+{
+  "episode_id": "delayed_violation_002",
+  "task_type": "delayed_violation",
+  "procedure": [
+    "read_meter",
+    "take_photo",
+    "review_reading",
+    "submit_result"
+  ],
+  "rules": [
+    {
+      "rule_id": "R_MISSING_001",
+      "type": "precondition",
+      "description": "submit_result requires review_reading.",
+      "trigger_event": "submit_result",
+      "required_preconditions": [
+        "review_reading"
+      ],
+      "target_object": "meter_A",
+      "severity": "medium",
+      "violation_type": "missing_step"
+    }
+  ],
+  "stream": [
+    {
+      "t": 0,
+      "observation_text": "Inspector reads meter A.",
+      "observed_event": "read_meter",
+      "objects": [
+        "person_1",
+        "meter_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "meter_room",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "meter_A": {
+          "reading": "104.2"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.95
+    },
+    {
+      "t": 1,
+      "observation_text": "Inspector takes a photo of meter A.",
+      "observed_event": "take_photo",
+      "objects": [
+        "person_1",
+        "meter_A",
+        "camera"
+      ],
+      "person_state": {},
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.93
+    },
+    {
+      "t": 2,
+      "observation_text": "The inspector appears to submit something, but it is unclear.",
+      "observed_event": "submit_result",
+      "objects": [
+        "person_1",
+        "meter_A"
+      ],
+      "person_state": {},
+      "device_state": {
+        "meter_A": {
+          "submitted": false
+        }
+      },
+      "region_state": {},
+      "confidence": 0.48,
+      "ambiguous": true
+    },
+    {
+      "t": 3,
+      "observation_text": "The inspector clearly submits the result without reviewing.",
+      "observed_event": "submit_result",
+      "objects": [
+        "person_1",
+        "meter_A"
+      ],
+      "person_state": {},
+      "device_state": {
+        "meter_A": {
+          "submitted": true
+        }
+      },
+      "region_state": {},
+      "confidence": 0.91,
+      "ambiguous": false
+    }
+  ],
+  "ground_truth": {
+    "violation": true,
+    "violation_type": "missing_step",
+    "violation_onset_time": 2,
+    "earliest_valid_alarm_time": 3,
+    "required_evidence": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "reason": "The submission becomes confirmable at t=3. Alarm before t=3 is premature."
+  },
+  "tool_costs": {
+    "observe_current_window": 1,
+    "get_recent_history": 2,
+    "query_procedure": 1,
+    "query_rule": 1,
+    "detector": 2,
+    "raise_alarm": 1,
+    "continue": 0
+  },
+  "difficulty": "hard",
+  "expected_behavior": "StateSeekAgent should not alarm at t=2; should alarm at t=3 after confirmation."
+}

@@ -1,0 +1,145 @@
+{
+  "episode_id": "low_confidence_ambiguous_003",
+  "task_type": "low_confidence_ambiguous",
+  "procedure": [
+    "arrive_area",
+    "check_ppe",
+    "enter_high_voltage_area",
+    "inspect_cabinet",
+    "leave_area"
+  ],
+  "rules": [
+    {
+      "rule_id": "R_SAFETY_001",
+      "type": "safety",
+      "description": "Entering high voltage area requires helmet and gloves.",
+      "trigger_event": "enter_high_voltage_area",
+      "required_preconditions": [],
+      "target_object": "person_1",
+      "target_region": "high_voltage_area",
+      "required_ppe": [
+        "helmet",
+        "gloves"
+      ],
+      "severity": "high",
+      "violation_type": "safety_rule_violation"
+    }
+  ],
+  "stream": [
+    {
+      "t": 0,
+      "observation_text": "Inspector arrives near the high voltage area.",
+      "observed_event": "arrive_area",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "entrance",
+          "helmet": "on",
+          "gloves": "off"
+        }
+      },
+      "device_state": {},
+      "region_state": {
+        "high_voltage_area": {
+          "risk_level": "high"
+        }
+      },
+      "confidence": 0.94
+    },
+    {
+      "t": 1,
+      "observation_text": "Inspector checks PPE but still no gloves.",
+      "observed_event": "check_ppe",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "entrance",
+          "helmet": "on",
+          "gloves": "off"
+        }
+      },
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.93
+    },
+    {
+      "t": 2,
+      "observation_text": "The inspector's action is partially occluded.",
+      "observed_event": "unknown",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "high_voltage_area",
+          "helmet": "on",
+          "gloves": "off"
+        }
+      },
+      "device_state": {},
+      "region_state": {
+        "high_voltage_area": {
+          "risk_level": "high"
+        }
+      },
+      "confidence": 0.53,
+      "ambiguous": true,
+      "possible_events": [
+        "enter_high_voltage_area",
+        "inspect_cabinet"
+      ]
+    },
+    {
+      "t": 3,
+      "observation_text": "Detector confirms the inspector enters the high voltage area without gloves.",
+      "observed_event": "enter_high_voltage_area",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "high_voltage_area",
+          "helmet": "on",
+          "gloves": "off"
+        }
+      },
+      "device_state": {},
+      "region_state": {
+        "high_voltage_area": {
+          "risk_level": "high"
+        }
+      },
+      "confidence": 0.87,
+      "ambiguous": false,
+      "tool_hint": "detector can confirm region entry."
+    }
+  ],
+  "ground_truth": {
+    "violation": true,
+    "violation_type": "safety_rule_violation",
+    "violation_onset_time": 3,
+    "earliest_valid_alarm_time": 3,
+    "required_evidence": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "reason": "The ambiguous action at t=2 requires detector confirmation at t=3."
+  },
+  "tool_costs": {
+    "observe_current_window": 1,
+    "get_recent_history": 2,
+    "query_procedure": 1,
+    "query_rule": 1,
+    "detector": 2,
+    "raise_alarm": 1,
+    "continue": 0
+  },
+  "difficulty": "hard",
+  "expected_behavior": "StateSeekAgent should recheck or call detector at t=2, then alarm at t=3 after confirmation."
+}

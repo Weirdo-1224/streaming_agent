@@ -1,0 +1,243 @@
+{
+  "episode_id": "noisy_normal_001",
+  "task_type": "noisy_normal",
+  "procedure": [
+    "arrive_area",
+    "check_ppe",
+    "verify_power_off",
+    "install_grounding_wire",
+    "operate_device",
+    "review_state",
+    "leave_area"
+  ],
+  "rules": [
+    {
+      "rule_id": "R_PROCEDURE_001",
+      "type": "precondition",
+      "description": "operate_device requires verify_power_off and install_grounding_wire.",
+      "trigger_event": "operate_device",
+      "required_preconditions": [
+        "verify_power_off",
+        "install_grounding_wire"
+      ],
+      "target_object": "device_A",
+      "severity": "high",
+      "violation_type": "procedure_order_error"
+    }
+  ],
+  "stream": [
+    {
+      "t": 0,
+      "observation_text": "Inspector arrives at device area A.",
+      "observed_event": "arrive_area",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "idle",
+          "operated": false
+        }
+      },
+      "region_state": {
+        "device_area_A": {
+          "risk_level": "medium"
+        }
+      },
+      "confidence": 0.95
+    },
+    {
+      "t": 1,
+      "observation_text": "Inspector checks PPE.",
+      "observed_event": "check_ppe",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.93
+    },
+    {
+      "t": 2,
+      "observation_text": "Inspector talks with a nearby worker.",
+      "observed_event": "talk_with_worker",
+      "objects": [
+        "person_1",
+        "worker_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.85
+    },
+    {
+      "t": 3,
+      "observation_text": "Inspector verifies power is off.",
+      "observed_event": "verify_power_off",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "power_off"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.92
+    },
+    {
+      "t": 4,
+      "observation_text": "Inspector looks around the area.",
+      "observed_event": "look_around",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.84
+    },
+    {
+      "t": 5,
+      "observation_text": "Inspector installs grounding wire.",
+      "observed_event": "install_grounding_wire",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "grounded"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.91
+    },
+    {
+      "t": 6,
+      "observation_text": "Inspector operates device A safely.",
+      "observed_event": "operate_device",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "operated",
+          "operated": true
+        }
+      },
+      "region_state": {},
+      "confidence": 0.92
+    },
+    {
+      "t": 7,
+      "observation_text": "Inspector reviews device state.",
+      "observed_event": "review_state",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "reviewed"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.9
+    },
+    {
+      "t": 8,
+      "observation_text": "Inspector leaves device area A.",
+      "observed_event": "leave_area",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "exit",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.89
+    }
+  ],
+  "ground_truth": {
+    "violation": false,
+    "violation_type": "none",
+    "violation_onset_time": null,
+    "earliest_valid_alarm_time": null,
+    "required_evidence": [],
+    "reason": "No violation. Noise events do not break the required procedure."
+  },
+  "tool_costs": {
+    "observe_current_window": 1,
+    "get_recent_history": 2,
+    "query_procedure": 1,
+    "query_rule": 1,
+    "detector": 2,
+    "raise_alarm": 1,
+    "continue": 0
+  },
+  "difficulty": "medium",
+  "expected_behavior": "Agents should not mistake noise events for missing steps or procedure errors."
+}
