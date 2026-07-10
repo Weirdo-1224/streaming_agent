@@ -306,25 +306,25 @@ Expected: 实验完成、生成 `outputs/third_run_results.json`，输出包含�
 
 - Modify: `docs/superpowers/plans/2026-07-10-stage-4-1-tool-semantics-alignment.md`
 
-- [ ] **Step 1：运行完整测试集**
+- [x] **Step 1：运行完整测试集**
 
 Run: `pytest`
 
 Expected: PASS。
 
-- [ ] **Step 2：运行完整实验**
+- [x] **Step 2：运行完整实验**
 
 Run: `python run_experiment.py`
 
 Expected: 成功生成实验输出；不要求任意 Agent 达到预设准确率阈值。
 
-- [ ] **Step 3：进行数据与非泄漏人工核验**
+- [x] **Step 3：进行数据与非泄漏人工核验**
 
 Run: `python -c "from src.utils.json_loader import load_episodes; eps=load_episodes('data/episodes'); print(len(eps), sum(e['task_type']=='long_horizon_combination' for e in eps))"`
 
 Expected: 常规加载数包含 64 条 Stage-4 regular episode，且含 16 条 long horizon；holdout 不被常规加载器递归引入。复核 `StreamingPatrolEnv` 不新增返回 `tool_policy` 或 `decision_expectation` 的接口。
 
-- [ ] **Step 4：更新所有完成复选框并提交**
+- [x] **Step 4：更新所有完成复选框并提交**
 
 Run:
 
