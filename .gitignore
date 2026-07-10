@@ -19,5 +19,6 @@ testtemp/
 test_temp/
 tmp/
 temp/
+.worktrees/
 *.tmp
 *.temp
