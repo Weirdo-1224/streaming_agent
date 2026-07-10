@@ -74,9 +74,9 @@ def _build_active_seeking_rows(active_seeking_stats: dict) -> list[dict]:
             "Count": active_seeking_stats[name]["count"],
             "ActiveSeekSucc": _fmt(active_seeking_stats[name]["active_seeking_success_rate"]),
             "ReqToolRecall": _fmt(active_seeking_stats[name]["required_tool_recall"]),
-            "UsefulToolRate": _fmt(active_seeking_stats[name]["useful_tool_call_rate"]),
-            "UnnecessaryTool": _fmt(active_seeking_stats[name]["unnecessary_tool_rate"]),
-            "ToolPrecision": _fmt(active_seeking_stats[name]["tool_precision"]),
+            "LegacyUsefulToolRate": _fmt(active_seeking_stats[name]["useful_tool_call_rate"]),
+            "UnnecessaryActiveToolRate": _fmt(active_seeking_stats[name]["unnecessary_active_tool_rate"]),
+            "ToolPolicyPrecision": _fmt(active_seeking_stats[name]["tool_policy_precision"]),
             "AlarmAcc": _fmt(active_seeking_stats[name]["alarm_accuracy"]),
             "EvidenceAcc": _fmt(active_seeking_stats[name]["evidence_accuracy"]),
             "ConflictRes": _fmt(active_seeking_stats[name]["conflict_resolution_accuracy"]),
@@ -238,6 +238,7 @@ def _save_third_run_results(
         "ablation_by_task_type": ablation_by_task_type,
         "advantage_cases": advantage_cases,
         "failure_cases": failure_cases,
+        "episode_results": evaluated,
         "streaming_constraint_check": _streaming_constraint_check(evaluated),
         "metadata": {
             "stage": 3,
@@ -434,6 +435,7 @@ def _generate_third_stage_conclusion(
         "在当前 JSON 原型充分验证后再考虑接入 LLM 或真实视频工具。"
     )
 
+    sentences.append("Stage-4.1 reports Tool Policy Precision and Unnecessary Active Tool Rate as the core tool-policy metrics; Useful Tool Call Rate remains a legacy required-tools approximation.")
     return "\n".join(sentences[:10])
 
 
@@ -513,9 +515,9 @@ def main() -> None:
             "Count",
             "ActiveSeekSucc",
             "ReqToolRecall",
-            "UsefulToolRate",
-            "UnnecessaryTool",
-            "ToolPrecision",
+            "LegacyUsefulToolRate",
+            "UnnecessaryActiveToolRate",
+            "ToolPolicyPrecision",
             "AlarmAcc",
             "EvidenceAcc",
             "ConflictRes",

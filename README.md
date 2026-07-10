@@ -243,3 +243,11 @@ Stage-4 expands this simulated benchmark with difficult normal episodes, counter
 
 The active-seeking table additionally reports `UnnecessaryTool` (the share of tool-call episodes where policy labels say no evidence seeking was needed) and `ToolPrecision` (the share where a needed tool call produces a successful seeking decision). These are mechanism-validation metrics for the JSON prototype, not real-video performance claims.
 
+
+## Stage-4.1 Tool Semantics Alignment
+
+Stage-4.1 keeps `decision_expectation` and `tool_policy` evaluator-only: `StreamingPatrolEnv` never exposes either field to an Agent. Tool-confirmed violations use structured state plus rules (`required_preconditions`, safety PPE state, or object-match state), rather than a hidden `finding: "violation"` answer.
+
+The long-horizon set contains eight normal pressure streams and eight state-transition streams. Transition labels include `violation_intervals`, alarm validity bounds, and `affected_entities`; a post-recovery alarm is not a correct detection.
+
+`Unnecessary Active Tool Rate` and `Tool Policy Precision` count only `detector`, `zoom_region`, `query_sensor`, `get_recent_history`, and `query_rule_detail` calls. `Useful Tool Call Rate` remains available as a legacy required-tools-hit approximation, not a core policy conclusion.

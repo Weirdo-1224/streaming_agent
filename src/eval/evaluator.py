@@ -318,7 +318,10 @@ class Evaluator:
         return self.evaluate_all(filtered)
 
     def evaluate_active_seeking_episodes(self, evaluated_results: list[dict]) -> dict:
-        filtered = [result for result in evaluated_results if result.get("required_tools")]
+        filtered = [
+            result for result in evaluated_results
+            if result.get("should_seek_evidence") or result.get("active_evidence_calls")
+        ]
         return self.evaluate_all(filtered)
 
     def evaluate_ablation_agents(self, evaluated_results: list[dict]) -> dict:

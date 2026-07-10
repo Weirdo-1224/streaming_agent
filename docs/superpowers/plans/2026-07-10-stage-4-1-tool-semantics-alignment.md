@@ -282,19 +282,19 @@ Expected: PASS；测试明确证明基础 action 不影响两个新指标分母�
 - Modify: `README.md`
 - Modify: `tests/test_run_experiment_output.py`
 
-- [ ] **Step 1：更新主动寻证表字段**
+- [x] **Step 1：更新主动寻证表字段**
 
 将 Table 2 的字段替换为清晰名称：`UnnecessaryActiveToolRate`、`ToolPolicyPrecision`、`LegacyUsefulToolRate`，并让 `_build_active_seeking_rows()` 读取对应新键。不要将任一指标描述为准确率或最终性能主结论。
 
-- [ ] **Step 2：更新保存结果和结论措辞**
+- [x] **Step 2：更新保存结果和结论措辞**
 
 确保 `outputs/third_run_results.json` 的 stats 同时含新键、兼容键和 `active_evidence_calls` episode 级明细。第三阶段结论增加一句：旧 `Useful Tool Call Rate` 是 required-tools 命中近似，核心工具政策结论以两个新指标为准。
 
-- [ ] **Step 3：更新 README 的 Stage-4 段落**
+- [x] **Step 3：更新 README 的 Stage-4 段落**
 
 记录：Agent 不可见 policy；三类工具确认违规的规则因果链；四类反事实工具场景的差异；8+8 长时序组成；两个新指标的精确定义；旧 Useful 指标降级。
 
-- [ ] **Step 4：验证报告字段**
+- [x] **Step 4：验证报告字段**
 
 Run: `python run_experiment.py; pytest tests/test_run_experiment_output.py -v`
 
