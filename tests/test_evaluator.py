@@ -44,3 +44,28 @@ def test_ablation_results_include_full_stateseek_variant():
 
     assert "StateSeekAgent_full" in results
     assert "StateSeekAgent_no_device_state" in results
+
+def test_evaluator_rejects_alarm_after_a_violation_interval_has_closed():
+    episode = {
+        "episode_id": "restored",
+        "ground_truth": {
+            "violation": True,
+            "violation_type": "safety_rule_violation",
+            "violation_onset_time": 5,
+            "earliest_valid_alarm_time": 6,
+            "latest_useful_alarm_time": 7,
+            "violation_intervals": [[5, 7]],
+            "required_evidence": [6],
+        },
+    }
+    result = {
+        "episode_id": "restored",
+        "agent_name": "Agent",
+        "alarm": {"alarm": True, "alarm_time": 8, "violation_type": "safety_rule_violation", "evidence": [6]},
+    }
+
+    metrics = Evaluator().evaluate_episode(episode, result)
+
+    assert metrics["alarm_correct"] is False
+    assert metrics["is_missed_alarm"] is True
+    assert metrics["is_late_alarm"] is True

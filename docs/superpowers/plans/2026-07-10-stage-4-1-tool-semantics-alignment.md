@@ -226,7 +226,7 @@ Expected: PASS。
 - Modify: `src/eval/evaluator.py`
 - Modify: `tests/test_stage4_policy_metrics.py`
 
-- [ ] **Step 1：定义主动寻证集合与 action 时间提取**
+- [x] **Step 1：定义主动寻证集合与 action 时间提取**
 
 在 evaluator 模块顶部添加：
 
@@ -239,7 +239,7 @@ ACTIVE_EVIDENCE_TOOLS = {
 
 从每个 action 的执行结果或记录字段读取 action 时刻；若当前 action 日志没有时刻，则在 `BaseAgent.do()` 中记录 env 返回的 `current_time`，字段命名固定为 `time`，并添加回归测试。
 
-- [ ] **Step 2：在单 episode 结果中记录主动调用明细**
+- [x] **Step 2：在单 episode 结果中记录主动调用明细**
 
 在 `evaluate_episode()` 读取：
 
@@ -252,7 +252,7 @@ required_time = policy.get("required_tool_time")
 
 为每个 active action 产生 `{type, time, unnecessary, policy_match}`，其中 `policy_match` 只有工具可接受且（未规定时间或 `time == required_time`）才为真；`unnecessary` 在无需寻证或工具在禁止列表时为真。
 
-- [ ] **Step 3：替换聚合公式并保留兼容字段**
+- [x] **Step 3：替换聚合公式并保留兼容字段**
 
 聚合所有 `active_evidence_calls`：
 
@@ -264,11 +264,11 @@ tool_policy_precision = sum(call["policy_match"] for call in active_calls) / len
 
 以新名称输出核心值；临时保留 `unnecessary_tool_rate`、`tool_precision` 为相同值的兼容别名。`useful_tool_call_rate` 保留旧计算但注释和输出名称注明为 legacy required-tools approximation。
 
-- [ ] **Step 4：修正长时序报警有效性**
+- [x] **Step 4：修正长时序报警有效性**
 
 在 `evaluate_episode()` 将 interval 非空 episode 的 `alarm_correct`、`is_missed_alarm`、`is_late_alarm` 判定与 `violation_intervals` 和 `latest_useful_alarm_time` 对齐：报警落在任一闭区间才是有效命中；区间后首次报警属于失效/迟到，不能作为正确报警。
 
-- [ ] **Step 5：运行指标及 evaluator 全量测试**
+- [x] **Step 5：运行指标及 evaluator 全量测试**
 
 Run: `pytest tests/test_stage4_policy_metrics.py tests/test_evaluator.py tests/test_run_experiment_output.py -v`
 

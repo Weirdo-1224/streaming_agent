@@ -3,6 +3,7 @@ from collections import defaultdict
 from src.eval.metrics import safe_mean
 
 RECHECK_ACTIONS = {"get_recent_history", "detector"}
+ACTIVE_EVIDENCE_TOOLS = {"detector", "zoom_region", "query_sensor", "get_recent_history", "query_rule_detail"}
 MAIN_AGENT_NAMES = {"SummaryAgent", "RuleOnlyStreamingAgent", "StateSeekAgent_full"}
 CONFLICT_RESOLUTION_TOOLS = {"detector", "query_sensor"}
 LAMBDA_001 = 0.01
@@ -40,6 +41,25 @@ class Evaluator:
             for action in actions
             if isinstance(action, dict) and action.get("type") in required_tools
         )
+        tool_policy = episode.get("tool_policy", {})
+        acceptable_tools = set(tool_policy.get("acceptable_tools", []))
+        forbidden_tools = set(tool_policy.get("forbidden_redundant_tools", []))
+        required_tool_time = tool_policy.get("required_tool_time")
+        active_evidence_calls = []
+        for action in actions:
+            if not isinstance(action, dict) or action.get("type") not in ACTIVE_EVIDENCE_TOOLS:
+                continue
+            action_type = action["type"]
+            action_time = action.get("time")
+            active_evidence_calls.append(
+                {
+                    "type": action_type,
+                    "time": action_time,
+                    "unnecessary": (not should_seek_evidence) or action_type in forbidden_tools,
+                    "policy_match": action_type in acceptable_tools
+                    and (required_tool_time is None or action_time == required_tool_time),
+                }
+            )
 
         if required_evidence:
             evidence_correctness = len(pred_evidence & required_evidence) / len(required_evidence)
@@ -52,13 +72,27 @@ class Evaluator:
             if isinstance(action, dict) and action.get("type") in RECHECK_ACTIONS
         )
 
-        is_early = False
-        is_late = False
-        if alarmed and earliest_valid is not None:
-            is_early = alarm_time < earliest_valid
-            is_late = alarm_time > earliest_valid
-
-        alarm_correct = gt_violation == alarmed
+        violation_intervals = ground_truth.get("violation_intervals", [])
+        latest_useful = ground_truth.get("latest_useful_alarm_time")
+        alarm_in_valid_interval = alarmed and any(
+            start <= alarm_time <= end for start, end in violation_intervals
+        )
+        is_early = bool(alarmed and earliest_valid is not None and alarm_time < earliest_valid)
+        is_late = bool(
+            alarmed
+            and (
+                (latest_useful is not None and alarm_time > latest_useful)
+                or (latest_useful is None and earliest_valid is not None and alarm_time > earliest_valid)
+            )
+        )
+        if violation_intervals:
+            alarm_correct = alarm_in_valid_interval
+            is_missed_alarm = gt_violation and not alarm_in_valid_interval
+            is_false_alarm = alarmed and not alarm_in_valid_interval
+        else:
+            alarm_correct = gt_violation == alarmed
+            is_missed_alarm = not alarmed and gt_violation
+            is_false_alarm = alarmed and not gt_violation
 
         active_seeking_success = bool(
             required_tools and called_required_tools and alarm_correct
@@ -89,8 +123,8 @@ class Evaluator:
             "alarm": alarmed,
             "alarm_correct": alarm_correct,
             "is_violation": gt_violation,
-            "is_false_alarm": alarmed and not gt_violation,
-            "is_missed_alarm": not alarmed and gt_violation,
+            "is_false_alarm": is_false_alarm,
+            "is_missed_alarm": is_missed_alarm,
             "is_early_alarm": is_early,
             "is_late_alarm": is_late,
             "detection_delay": (
@@ -115,10 +149,9 @@ class Evaluator:
             "required_tool_recall": required_tool_recall,
             "total_tool_calls": total_tool_calls,
             "should_seek_evidence": should_seek_evidence,
-            "unnecessary_tool_call": bool(total_tool_calls and not should_seek_evidence),
-            "effective_tool_call": bool(
-                total_tool_calls and should_seek_evidence and active_seeking_success
-            ),
+            "active_evidence_calls": active_evidence_calls,
+            "unnecessary_tool_call": bool(any(call["unnecessary"] for call in active_evidence_calls)),
+            "effective_tool_call": bool(any(call["policy_match"] for call in active_evidence_calls)),
             "useful_tool_calls": useful_tool_calls,
             "useful_tool_call_rate": useful_tool_call_rate,
             "conflict_resolution_correct": conflict_resolution_correct,
@@ -210,14 +243,16 @@ class Evaluator:
         avg_early_alarm_severity = safe_mean(
             [row.get("early_alarm_severity") for row in early_severity_rows]
         )
-        tool_call_rows = [row for row in rows if row.get("total_tool_calls", 0)]
-        unnecessary_tool_rate = (
-            sum(1 for row in tool_call_rows if row.get("unnecessary_tool_call", not row.get("should_seek_evidence", False)))
-            / len(tool_call_rows) if tool_call_rows else None
+        active_calls = [
+            call for row in rows for call in row.get("active_evidence_calls", [])
+        ]
+        unnecessary_active_tool_rate = (
+            sum(1 for call in active_calls if call.get("unnecessary", False)) / len(active_calls)
+            if active_calls else None
         )
-        tool_precision = (
-            sum(1 for row in tool_call_rows if row.get("effective_tool_call", row.get("should_seek_evidence", False) and row.get("active_seeking_success", False)))
-            / len(tool_call_rows) if tool_call_rows else None
+        tool_policy_precision = (
+            sum(1 for call in active_calls if call.get("policy_match", False)) / len(active_calls)
+            if active_calls else None
         )
 
         return {
@@ -251,8 +286,10 @@ class Evaluator:
                 [row.get("cost_normalized_score_0_05") for row in rows]
             ),
             "avg_early_alarm_severity": avg_early_alarm_severity,
-            "unnecessary_tool_rate": unnecessary_tool_rate,
-            "tool_precision": tool_precision,
+            "unnecessary_active_tool_rate": unnecessary_active_tool_rate,
+            "tool_policy_precision": tool_policy_precision,
+            "unnecessary_tool_rate": unnecessary_active_tool_rate,
+            "tool_precision": tool_policy_precision,
         }
 
     def evaluate_all(self, evaluated_results: list[dict]) -> dict:
