@@ -187,7 +187,7 @@ Expected: PASS；三个 `tool_confirms_violation` 变体均由规则与工具状
 - Modify: `scripts/generate_stage4_episodes.py`
 - Modify: `tests/test_stage4_episode_schema.py`
 
-- [ ] **Step 1：保留 8 条长正常压力流**
+- [x] **Step 1：保留 8 条长正常压力流**
 
 `long_horizon_combination_001` 至 `_008` 保持无违规、12 个时间点、多实体和偶发模糊；每条显式使用：
 
@@ -196,7 +196,7 @@ Expected: PASS；三个 `tool_confirms_violation` 变体均由规则与工具状
 "affected_entities": ["person_1", "person_2", "device_A", "device_B"]
 ```
 
-- [ ] **Step 2：实现 8 条状态转移模板**
+- [x] **Step 2：实现 8 条状态转移模板**
 
 `_009` 至 `_016` 分别实现：模糊后恢复、违规后恢复、sensor 冲突—确认—视觉恢复、双人双设备、早期工具不可用后再可用、前置步骤被状态撤销、旧正常工具证据失效、报警后继续变化但不重复高成本调用。每条标注实际受影响实体与时间区间，例如：
 
@@ -207,11 +207,11 @@ Expected: PASS；三个 `tool_confirms_violation` 变体均由规则与工具状
 "affected_entities": ["person_2", "device_B"]
 ```
 
-- [ ] **Step 3：让 12 条 holdout 复用 schema 而非复制 normal 模板**
+- [x] **Step 3：让 12 条 holdout 复用 schema 而非复制 normal 模板**
 
 保留 holdout 的实体名称扰动；按 4 正常、4 反事实工具、4 状态转移生成，使其完整具备 `decision_expectation`、`tool_policy`、`violation_intervals` 和实体标注，但 `load_episodes("data/episodes")` 仍不递归载入它们。
 
-- [ ] **Step 4：增加配额与长时序断言并运行测试**
+- [x] **Step 4：增加配额与长时序断言并运行测试**
 
 断言 16 条 long 中恰 8 条 interval 为空、8 条非空；后者都有 earliest/latest/affected entities。断言 holdout 为 12 条且每条符合新 schema。
 

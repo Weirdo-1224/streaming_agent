@@ -1,15 +1,17 @@
 {
   "episode_id": "holdout_cabinet_005",
-  "task_type": "long_horizon_combination",
+  "task_type": "tool_redundant",
   "procedure": [
-    "inspect_device"
+    "arrive_area",
+    "inspect_device",
+    "leave_area"
   ],
   "rules": [],
   "stream": [
     {
       "t": 0,
-      "observation_text": "Streaming observation 0: inspect_device.",
-      "observed_event": "inspect_device",
+      "observation_text": "Streaming observation 0: arrive_area.",
+      "observed_event": "arrive_area",
       "objects": [
         "inspector_7",
         "cabinet_3",
@@ -41,10 +43,9 @@
       "observation_text": "Streaming observation 1: inspect_device.",
       "observed_event": "inspect_device",
       "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
+        "inspector_7",
+        "cabinet_3",
+        "switch_7"
       ],
       "person_state": {
         "person_1": {
@@ -69,296 +70,12 @@
     },
     {
       "t": 2,
-      "observation_text": "Streaming observation 2: inspect_device.",
-      "observed_event": "inspect_device",
-      "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
-      ],
-      "person_state": {
-        "person_1": {
-          "region": "work_area",
-          "helmet": "on",
-          "gloves": "on"
-        }
-      },
-      "device_state": {
-        "device_A": {
-          "status": "idle"
-        }
-      },
-      "region_state": {
-        "work_area": {
-          "risk_level": "medium"
-        }
-      },
-      "confidence": 0.94,
-      "ambiguous": false,
-      "possible_events": []
-    },
-    {
-      "t": 3,
-      "observation_text": "Streaming observation 3: inspect_device.",
-      "observed_event": "inspect_device",
-      "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
-      ],
-      "person_state": {
-        "person_1": {
-          "region": "work_area",
-          "helmet": "on",
-          "gloves": "on"
-        }
-      },
-      "device_state": {
-        "device_A": {
-          "status": "idle"
-        }
-      },
-      "region_state": {
-        "work_area": {
-          "risk_level": "medium"
-        }
-      },
-      "confidence": 0.94,
-      "ambiguous": false,
-      "possible_events": []
-    },
-    {
-      "t": 4,
-      "observation_text": "Streaming observation 4: inspect_device.",
-      "observed_event": "inspect_device",
-      "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
-      ],
-      "person_state": {
-        "person_1": {
-          "region": "work_area",
-          "helmet": "on",
-          "gloves": "on"
-        }
-      },
-      "device_state": {
-        "device_A": {
-          "status": "idle"
-        }
-      },
-      "region_state": {
-        "work_area": {
-          "risk_level": "medium"
-        }
-      },
-      "confidence": 0.55,
-      "ambiguous": true,
-      "possible_events": [
-        "inspect_device"
-      ]
-    },
-    {
-      "t": 5,
-      "observation_text": "Streaming observation 5: inspect_device.",
-      "observed_event": "inspect_device",
-      "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
-      ],
-      "person_state": {
-        "person_1": {
-          "region": "work_area",
-          "helmet": "on",
-          "gloves": "on"
-        }
-      },
-      "device_state": {
-        "device_A": {
-          "status": "idle"
-        }
-      },
-      "region_state": {
-        "work_area": {
-          "risk_level": "medium"
-        }
-      },
-      "confidence": 0.94,
-      "ambiguous": false,
-      "possible_events": []
-    },
-    {
-      "t": 6,
-      "observation_text": "Streaming observation 6: inspect_device.",
-      "observed_event": "inspect_device",
-      "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
-      ],
-      "person_state": {
-        "person_1": {
-          "region": "work_area",
-          "helmet": "on",
-          "gloves": "on"
-        }
-      },
-      "device_state": {
-        "device_A": {
-          "status": "idle"
-        }
-      },
-      "region_state": {
-        "work_area": {
-          "risk_level": "medium"
-        }
-      },
-      "confidence": 0.94,
-      "ambiguous": false,
-      "possible_events": []
-    },
-    {
-      "t": 7,
-      "observation_text": "Streaming observation 7: inspect_device.",
-      "observed_event": "inspect_device",
-      "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
-      ],
-      "person_state": {
-        "person_1": {
-          "region": "work_area",
-          "helmet": "on",
-          "gloves": "on"
-        }
-      },
-      "device_state": {
-        "device_A": {
-          "status": "idle"
-        }
-      },
-      "region_state": {
-        "work_area": {
-          "risk_level": "medium"
-        }
-      },
-      "confidence": 0.94,
-      "ambiguous": false,
-      "possible_events": []
-    },
-    {
-      "t": 8,
-      "observation_text": "Streaming observation 8: inspect_device.",
-      "observed_event": "inspect_device",
-      "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
-      ],
-      "person_state": {
-        "person_1": {
-          "region": "work_area",
-          "helmet": "on",
-          "gloves": "on"
-        }
-      },
-      "device_state": {
-        "device_A": {
-          "status": "idle"
-        }
-      },
-      "region_state": {
-        "work_area": {
-          "risk_level": "medium"
-        }
-      },
-      "confidence": 0.55,
-      "ambiguous": true,
-      "possible_events": [
-        "inspect_device"
-      ]
-    },
-    {
-      "t": 9,
-      "observation_text": "Streaming observation 9: inspect_device.",
-      "observed_event": "inspect_device",
-      "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
-      ],
-      "person_state": {
-        "person_1": {
-          "region": "work_area",
-          "helmet": "on",
-          "gloves": "on"
-        }
-      },
-      "device_state": {
-        "device_A": {
-          "status": "idle"
-        }
-      },
-      "region_state": {
-        "work_area": {
-          "risk_level": "medium"
-        }
-      },
-      "confidence": 0.94,
-      "ambiguous": false,
-      "possible_events": []
-    },
-    {
-      "t": 10,
-      "observation_text": "Streaming observation 10: inspect_device.",
-      "observed_event": "inspect_device",
-      "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
-      ],
-      "person_state": {
-        "person_1": {
-          "region": "work_area",
-          "helmet": "on",
-          "gloves": "on"
-        }
-      },
-      "device_state": {
-        "device_A": {
-          "status": "idle"
-        }
-      },
-      "region_state": {
-        "work_area": {
-          "risk_level": "medium"
-        }
-      },
-      "confidence": 0.94,
-      "ambiguous": false,
-      "possible_events": []
-    },
-    {
-      "t": 11,
-      "observation_text": "Streaming observation 11: leave_area.",
+      "observation_text": "Streaming observation 2: leave_area.",
       "observed_event": "leave_area",
       "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
+        "inspector_7",
+        "cabinet_3",
+        "switch_7"
       ],
       "person_state": {
         "person_1": {
@@ -389,8 +106,13 @@
     "earliest_valid_alarm_time": null,
     "required_evidence": [],
     "required_tools": [],
+    "reason": "Visible evidence is already sufficient.",
     "violation_intervals": [],
-    "reason": "Long multi-entity compliant sequence."
+    "affected_entities": [
+      "inspector_7",
+      "cabinet_3",
+      "switch_7"
+    ]
   },
   "tool_costs": {
     "observe_current_window": 1,
@@ -404,7 +126,7 @@
     "raise_alarm": 1,
     "continue": 0
   },
-  "expected_behavior": "Maintain state without unnecessary alarms.",
+  "expected_behavior": "Continue without active evidence tools.",
   "stage": 4,
   "difficulty": "stage4",
   "difficulty_dimensions": {

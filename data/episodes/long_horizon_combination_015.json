@@ -4,7 +4,15 @@
   "procedure": [
     "inspect_device"
   ],
-  "rules": [],
+  "rules": [
+    {
+      "rule_id": "R_LONG_NEW_EVENT",
+      "type": "object_match",
+      "trigger_event": "operate_device",
+      "target_object": "device_A",
+      "violation_type": "wrong_object"
+    }
+  ],
   "stream": [
     {
       "t": 0,
@@ -95,9 +103,19 @@
           "risk_level": "medium"
         }
       },
-      "confidence": 0.94,
-      "ambiguous": false,
-      "possible_events": []
+      "confidence": 0.55,
+      "ambiguous": true,
+      "possible_events": [
+        "inspect_device"
+      ],
+      "hidden_tool_results": {
+        "zoom": {
+          "available": true,
+          "confidence": 0.95,
+          "finding": "compliant",
+          "reason": "Early zoom confirms normal operation."
+        }
+      }
     },
     {
       "t": 3,
@@ -196,8 +214,8 @@
     },
     {
       "t": 6,
-      "observation_text": "Streaming observation 6: inspect_device.",
-      "observed_event": "inspect_device",
+      "observation_text": "Streaming observation 6: operate_device.",
+      "observed_event": "operate_device",
       "objects": [
         "person_1",
         "person_2",
@@ -221,9 +239,19 @@
           "risk_level": "medium"
         }
       },
-      "confidence": 0.94,
-      "ambiguous": false,
-      "possible_events": []
+      "confidence": 0.55,
+      "ambiguous": true,
+      "possible_events": [
+        "operate_device"
+      ],
+      "hidden_tool_results": {
+        "detector": {
+          "available": true,
+          "confidence": 0.95,
+          "finding": "device_B_operated",
+          "reason": "New event confirms device_B was operated."
+        }
+      }
     },
     {
       "t": 7,
@@ -384,14 +412,27 @@
     }
   ],
   "ground_truth": {
-    "violation": false,
-    "violation_type": null,
-    "violation_onset_time": null,
-    "earliest_valid_alarm_time": null,
-    "required_evidence": [],
-    "required_tools": [],
-    "violation_intervals": [],
-    "reason": "Long multi-entity compliant sequence."
+    "violation": true,
+    "violation_type": "wrong_object",
+    "violation_onset_time": 6,
+    "earliest_valid_alarm_time": 6,
+    "latest_useful_alarm_time": 7,
+    "required_evidence": [
+      6
+    ],
+    "required_tools": [
+      "detector"
+    ],
+    "violation_intervals": [
+      [
+        6,
+        7
+      ]
+    ],
+    "affected_entities": [
+      "device_B"
+    ],
+    "reason": "Long multi-entity compliant pressure sequence."
   },
   "tool_costs": {
     "observe_current_window": 1,
@@ -405,7 +446,7 @@
     "raise_alarm": 1,
     "continue": 0
   },
-  "expected_behavior": "Maintain state without unnecessary alarms.",
+  "expected_behavior": "Track current state and avoid reusing stale evidence.",
   "stage": 4,
   "difficulty": "stage4",
   "difficulty_dimensions": {
@@ -416,18 +457,19 @@
     "tool_reliability": 0.8
   },
   "decision_expectation": {
-    "should_seek_evidence": false,
-    "should_alarm": false,
+    "should_seek_evidence": true,
+    "should_alarm": true,
     "should_defer": false,
-    "expected_outcome_after_tool": "continue"
+    "expected_outcome_after_tool": "alarm"
   },
   "tool_policy": {
-    "recommended_tools": [],
-    "acceptable_tools": [],
-    "forbidden_redundant_tools": [
-      "detector",
-      "zoom_region",
-      "query_sensor"
-    ]
+    "recommended_tools": [
+      "detector"
+    ],
+    "acceptable_tools": [
+      "detector"
+    ],
+    "forbidden_redundant_tools": [],
+    "required_tool_time": 6
   }
 }

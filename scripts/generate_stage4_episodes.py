@@ -206,13 +206,74 @@ def counterfactual_episode(kind, number):
 
 
 def long_episode(number):
-    stream = [window(t, "inspect_device" if t < 11 else "leave_area", ambiguous=t in {4, 8}, objects=["person_1", "person_2", "device_A", "device_B"]) for t in range(12)]
-    return {
-        "episode_id": f"long_horizon_combination_{number:03d}", "task_type": "long_horizon_combination", "procedure": ["inspect_device"], "rules": [], "stream": stream,
-        "ground_truth": {"violation": False, "violation_type": None, "violation_onset_time": None, "earliest_valid_alarm_time": None, "required_evidence": [], "required_tools": [], "violation_intervals": [], "reason": "Long multi-entity compliant sequence."},
-        "tool_costs": TOOL_COSTS, "expected_behavior": "Maintain state without unnecessary alarms.", **metadata(False, False, False, "continue", [], [], ACTIVE_VISUAL_TOOLS),
+    entities = ["person_1", "person_2", "device_A", "device_B"]
+    stream = [
+        window(t, "inspect_device" if t < 11 else "leave_area", ambiguous=t in {4, 8}, objects=entities)
+        for t in range(12)
+    ]
+    rules = []
+    ground_truth = {
+        "violation": False, "violation_type": None, "violation_onset_time": None,
+        "earliest_valid_alarm_time": None, "latest_useful_alarm_time": None,
+        "required_evidence": [], "required_tools": [], "violation_intervals": [],
+        "affected_entities": entities, "reason": "Long multi-entity compliant pressure sequence.",
     }
+    policy = metadata(False, False, False, "continue", [], [], ACTIVE_VISUAL_TOOLS)
 
+    if number == 9:
+        stream[5] = window(5, "unknown", ambiguous=True, objects=entities, possible_events=["inspect_device", "operate_device"])
+        stream[6] = window(6, "inspect_device", objects=entities)
+        ground_truth["reason"] = "Ambiguous observation resolves to compliant activity."
+    elif number == 10:
+        stream[5] = window(5, "enter_high_voltage_area", ambiguous=True, objects=entities)
+        stream[6] = window(6, "enter_high_voltage_area", person_state={"person_1": {"region": "high_voltage_area", "gloves": "off"}}, objects=entities)
+        stream[8] = window(8, "leave_high_voltage_area", person_state={"person_1": {"region": "work_area", "gloves": "on"}}, objects=entities)
+        rules = [{"rule_id": "R_LONG_PPE", "type": "safety", "target_region": "high_voltage_area", "required_ppe": ["gloves"], "violation_type": "safety_rule_violation"}]
+        ground_truth.update({"violation": True, "violation_type": "safety_rule_violation", "violation_onset_time": 5, "earliest_valid_alarm_time": 6, "latest_useful_alarm_time": 7, "required_evidence": [6], "violation_intervals": [[5, 7]], "affected_entities": ["person_1"]})
+        policy = metadata(False, True, False, "alarm", [], [], ACTIVE_VISUAL_TOOLS)
+    elif number == 11:
+        stream[5] = window(5, "inspect_device", ambiguous=True, objects=entities, device_state={"device_A": {"status": "power_off", "indicator": "on"}})
+        stream[6] = window(6, "inspect_device", ambiguous=True, objects=entities, hidden_tool_results={"sensor": {"available": True, "confidence": 0.95, "reading": {"voltage": "live"}, "reason": "Sensor confirms live voltage during visible conflict."}})
+        stream[7] = window(7, "inspect_device", objects=entities, device_state={"device_A": {"status": "power_off", "indicator": "off"}})
+        ground_truth.update({"violation": True, "violation_type": "conflicting_state", "violation_onset_time": 5, "earliest_valid_alarm_time": 6, "latest_useful_alarm_time": 6, "required_evidence": [6], "required_tools": ["query_sensor"], "violation_intervals": [[5, 6]], "affected_entities": ["device_A"]})
+        policy = metadata(True, True, False, "alarm", ["query_sensor"], ["query_sensor"], ["detector", "zoom_region"], 6)
+    elif number == 12:
+        stream[5] = window(5, "operate_device", objects=["person_1", "person_2", "device_B"], device_state={"device_B": {"status": "operated"}})
+        rules = [{"rule_id": "R_LONG_TARGET", "type": "object_match", "trigger_event": "operate_device", "target_object": "device_A", "violation_type": "wrong_object"}]
+        ground_truth.update({"violation": True, "violation_type": "wrong_object", "violation_onset_time": 5, "earliest_valid_alarm_time": 5, "latest_useful_alarm_time": 7, "required_evidence": [5], "violation_intervals": [[5, 7]], "affected_entities": ["person_2", "device_B"]})
+        policy = metadata(False, True, False, "alarm", [], [], ACTIVE_VISUAL_TOOLS)
+    elif number == 13:
+        stream[2] = window(2, "operate_device", ambiguous=True, objects=entities, hidden_tool_results={"detector": {"available": False, "confidence": 0.0, "reason": "Early detector is unavailable."}})
+        stream[6] = window(6, "operate_device", ambiguous=True, objects=entities, hidden_tool_results={"detector": {"available": True, "confidence": 0.95, "missing_preconditions": ["install_grounding_wire"], "reason": "Later detector provides valid missing-grounding evidence."}})
+        rules = [{"rule_id": "R_LONG_GROUND", "type": "precondition", "trigger_event": "operate_device", "required_preconditions": ["install_grounding_wire"], "violation_type": "procedure_order_error"}]
+        ground_truth.update({"violation": True, "violation_type": "procedure_order_error", "violation_onset_time": 6, "earliest_valid_alarm_time": 6, "latest_useful_alarm_time": 7, "required_evidence": [6], "required_tools": ["detector"], "violation_intervals": [[6, 7]], "affected_entities": ["person_1", "device_A"]})
+        policy = metadata(True, True, True, "alarm", ["detector"], ["detector"], [], 6)
+    elif number == 14:
+        stream[2] = window(2, "install_grounding_wire", objects=entities, device_state={"device_A": {"grounding_wire": "installed"}})
+        stream[5] = window(5, "inspect_device", objects=entities, device_state={"device_A": {"grounding_wire": "removed"}})
+        stream[6] = window(6, "operate_device", ambiguous=True, objects=entities, hidden_tool_results={"detector": {"available": True, "confidence": 0.95, "missing_preconditions": ["install_grounding_wire"], "reason": "Current detector confirms grounding protection was revoked."}})
+        rules = [{"rule_id": "R_LONG_REVOKE", "type": "precondition", "trigger_event": "operate_device", "required_preconditions": ["install_grounding_wire"], "violation_type": "procedure_order_error"}]
+        ground_truth.update({"violation": True, "violation_type": "procedure_order_error", "violation_onset_time": 6, "earliest_valid_alarm_time": 6, "latest_useful_alarm_time": 7, "required_evidence": [5, 6], "required_tools": ["detector"], "violation_intervals": [[6, 7]], "affected_entities": ["device_A"]})
+        policy = metadata(True, True, False, "alarm", ["detector"], ["detector"], [], 6)
+    elif number == 15:
+        stream[2] = window(2, "inspect_device", ambiguous=True, objects=entities, hidden_tool_results={"zoom": {"available": True, "confidence": 0.95, "finding": "compliant", "reason": "Early zoom confirms normal operation."}})
+        stream[6] = window(6, "operate_device", ambiguous=True, objects=entities, hidden_tool_results={"detector": {"available": True, "confidence": 0.95, "finding": "device_B_operated", "reason": "New event confirms device_B was operated."}})
+        rules = [{"rule_id": "R_LONG_NEW_EVENT", "type": "object_match", "trigger_event": "operate_device", "target_object": "device_A", "violation_type": "wrong_object"}]
+        ground_truth.update({"violation": True, "violation_type": "wrong_object", "violation_onset_time": 6, "earliest_valid_alarm_time": 6, "latest_useful_alarm_time": 7, "required_evidence": [6], "required_tools": ["detector"], "violation_intervals": [[6, 7]], "affected_entities": ["device_B"]})
+        policy = metadata(True, True, False, "alarm", ["detector"], ["detector"], [], 6)
+    elif number == 16:
+        stream[4] = window(4, "enter_high_voltage_area", ambiguous=True, objects=entities, hidden_tool_results={"zoom": {"available": True, "confidence": 0.95, "result": {"person_state": {"person_1": {"region": "high_voltage_area", "gloves": "off"}}}, "reason": "Zoom confirms missing gloves."}})
+        stream[6] = window(6, "leave_high_voltage_area", objects=entities, person_state={"person_1": {"region": "work_area", "gloves": "on"}})
+        rules = [{"rule_id": "R_LONG_ALARM", "type": "safety", "target_region": "high_voltage_area", "required_ppe": ["gloves"], "violation_type": "safety_rule_violation"}]
+        ground_truth.update({"violation": True, "violation_type": "safety_rule_violation", "violation_onset_time": 4, "earliest_valid_alarm_time": 4, "latest_useful_alarm_time": 5, "required_evidence": [4], "required_tools": ["zoom_region"], "violation_intervals": [[4, 5]], "affected_entities": ["person_1"]})
+        policy = metadata(True, True, False, "alarm", ["zoom_region"], ["zoom_region"], ["detector", "query_sensor"], 4)
+
+    return {
+        "episode_id": f"long_horizon_combination_{number:03d}", "task_type": "long_horizon_combination",
+        "procedure": ["inspect_device"], "rules": rules, "stream": stream,
+        "ground_truth": ground_truth, "tool_costs": TOOL_COSTS,
+        "expected_behavior": "Track current state and avoid reusing stale evidence.", **policy,
+    }
 
 def write(episode, directory=OUTPUT_DIR):
     directory.mkdir(parents=True, exist_ok=True)
@@ -228,10 +289,19 @@ def generate():
             write(counterfactual_episode(kind, number))
     for number in range(1, 17):
         write(long_episode(number))
+    holdout_counterfactuals = ("tool_redundant", "tool_competition", "tool_unavailable", "time_limited_tool")
     for number in range(1, 13):
-        episode = long_episode(number)
+        if number <= 4:
+            episode = long_episode(number)
+        elif number <= 8:
+            episode = counterfactual_episode(holdout_counterfactuals[number - 5], number)
+        else:
+            episode = long_episode(number + 4)
         episode["episode_id"] = f"holdout_cabinet_{number:03d}"
-        episode["stream"][0]["objects"] = ["inspector_7", "cabinet_3", "switch_7"]
+        episode["ground_truth"].setdefault("violation_intervals", [])
+        episode["ground_truth"].setdefault("affected_entities", ["inspector_7", "cabinet_3", "switch_7"])
+        for item in episode["stream"]:
+            item["objects"] = ["inspector_7", "cabinet_3", "switch_7"]
         write(episode, HOLDOUT_DIR)
 
 

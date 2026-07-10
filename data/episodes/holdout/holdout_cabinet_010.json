@@ -4,7 +4,17 @@
   "procedure": [
     "inspect_device"
   ],
-  "rules": [],
+  "rules": [
+    {
+      "rule_id": "R_LONG_REVOKE",
+      "type": "precondition",
+      "trigger_event": "operate_device",
+      "required_preconditions": [
+        "install_grounding_wire"
+      ],
+      "violation_type": "procedure_order_error"
+    }
+  ],
   "stream": [
     {
       "t": 0,
@@ -41,10 +51,9 @@
       "observation_text": "Streaming observation 1: inspect_device.",
       "observed_event": "inspect_device",
       "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
+        "inspector_7",
+        "cabinet_3",
+        "switch_7"
       ],
       "person_state": {
         "person_1": {
@@ -69,13 +78,12 @@
     },
     {
       "t": 2,
-      "observation_text": "Streaming observation 2: inspect_device.",
-      "observed_event": "inspect_device",
+      "observation_text": "Streaming observation 2: install_grounding_wire.",
+      "observed_event": "install_grounding_wire",
       "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
+        "inspector_7",
+        "cabinet_3",
+        "switch_7"
       ],
       "person_state": {
         "person_1": {
@@ -86,7 +94,7 @@
       },
       "device_state": {
         "device_A": {
-          "status": "idle"
+          "grounding_wire": "installed"
         }
       },
       "region_state": {
@@ -103,10 +111,9 @@
       "observation_text": "Streaming observation 3: inspect_device.",
       "observed_event": "inspect_device",
       "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
+        "inspector_7",
+        "cabinet_3",
+        "switch_7"
       ],
       "person_state": {
         "person_1": {
@@ -134,10 +141,9 @@
       "observation_text": "Streaming observation 4: inspect_device.",
       "observed_event": "inspect_device",
       "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
+        "inspector_7",
+        "cabinet_3",
+        "switch_7"
       ],
       "person_state": {
         "person_1": {
@@ -167,10 +173,9 @@
       "observation_text": "Streaming observation 5: inspect_device.",
       "observed_event": "inspect_device",
       "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
+        "inspector_7",
+        "cabinet_3",
+        "switch_7"
       ],
       "person_state": {
         "person_1": {
@@ -181,7 +186,7 @@
       },
       "device_state": {
         "device_A": {
-          "status": "idle"
+          "grounding_wire": "removed"
         }
       },
       "region_state": {
@@ -195,13 +200,12 @@
     },
     {
       "t": 6,
-      "observation_text": "Streaming observation 6: inspect_device.",
-      "observed_event": "inspect_device",
+      "observation_text": "Streaming observation 6: operate_device.",
+      "observed_event": "operate_device",
       "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
+        "inspector_7",
+        "cabinet_3",
+        "switch_7"
       ],
       "person_state": {
         "person_1": {
@@ -220,19 +224,30 @@
           "risk_level": "medium"
         }
       },
-      "confidence": 0.94,
-      "ambiguous": false,
-      "possible_events": []
+      "confidence": 0.55,
+      "ambiguous": true,
+      "possible_events": [
+        "operate_device"
+      ],
+      "hidden_tool_results": {
+        "detector": {
+          "available": true,
+          "confidence": 0.95,
+          "missing_preconditions": [
+            "install_grounding_wire"
+          ],
+          "reason": "Current detector confirms grounding protection was revoked."
+        }
+      }
     },
     {
       "t": 7,
       "observation_text": "Streaming observation 7: inspect_device.",
       "observed_event": "inspect_device",
       "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
+        "inspector_7",
+        "cabinet_3",
+        "switch_7"
       ],
       "person_state": {
         "person_1": {
@@ -260,10 +275,9 @@
       "observation_text": "Streaming observation 8: inspect_device.",
       "observed_event": "inspect_device",
       "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
+        "inspector_7",
+        "cabinet_3",
+        "switch_7"
       ],
       "person_state": {
         "person_1": {
@@ -293,10 +307,9 @@
       "observation_text": "Streaming observation 9: inspect_device.",
       "observed_event": "inspect_device",
       "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
+        "inspector_7",
+        "cabinet_3",
+        "switch_7"
       ],
       "person_state": {
         "person_1": {
@@ -324,10 +337,9 @@
       "observation_text": "Streaming observation 10: inspect_device.",
       "observed_event": "inspect_device",
       "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
+        "inspector_7",
+        "cabinet_3",
+        "switch_7"
       ],
       "person_state": {
         "person_1": {
@@ -355,10 +367,9 @@
       "observation_text": "Streaming observation 11: leave_area.",
       "observed_event": "leave_area",
       "objects": [
-        "person_1",
-        "person_2",
-        "device_A",
-        "device_B"
+        "inspector_7",
+        "cabinet_3",
+        "switch_7"
       ],
       "person_state": {
         "person_1": {
@@ -383,14 +394,28 @@
     }
   ],
   "ground_truth": {
-    "violation": false,
-    "violation_type": null,
-    "violation_onset_time": null,
-    "earliest_valid_alarm_time": null,
-    "required_evidence": [],
-    "required_tools": [],
-    "violation_intervals": [],
-    "reason": "Long multi-entity compliant sequence."
+    "violation": true,
+    "violation_type": "procedure_order_error",
+    "violation_onset_time": 6,
+    "earliest_valid_alarm_time": 6,
+    "latest_useful_alarm_time": 7,
+    "required_evidence": [
+      5,
+      6
+    ],
+    "required_tools": [
+      "detector"
+    ],
+    "violation_intervals": [
+      [
+        6,
+        7
+      ]
+    ],
+    "affected_entities": [
+      "device_A"
+    ],
+    "reason": "Long multi-entity compliant pressure sequence."
   },
   "tool_costs": {
     "observe_current_window": 1,
@@ -404,7 +429,7 @@
     "raise_alarm": 1,
     "continue": 0
   },
-  "expected_behavior": "Maintain state without unnecessary alarms.",
+  "expected_behavior": "Track current state and avoid reusing stale evidence.",
   "stage": 4,
   "difficulty": "stage4",
   "difficulty_dimensions": {
@@ -415,18 +440,19 @@
     "tool_reliability": 0.8
   },
   "decision_expectation": {
-    "should_seek_evidence": false,
-    "should_alarm": false,
+    "should_seek_evidence": true,
+    "should_alarm": true,
     "should_defer": false,
-    "expected_outcome_after_tool": "continue"
+    "expected_outcome_after_tool": "alarm"
   },
   "tool_policy": {
-    "recommended_tools": [],
-    "acceptable_tools": [],
-    "forbidden_redundant_tools": [
-      "detector",
-      "zoom_region",
-      "query_sensor"
-    ]
+    "recommended_tools": [
+      "detector"
+    ],
+    "acceptable_tools": [
+      "detector"
+    ],
+    "forbidden_redundant_tools": [],
+    "required_tool_time": 6
   }
 }
