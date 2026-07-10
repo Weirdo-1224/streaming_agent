@@ -81,3 +81,27 @@ def test_stateseek_full_evidence_timestamps_are_causal():
                     f"evidence_t {evidence_t} after alarm_time {alarm_time} on "
                     f"{episode['episode_id']}"
                 )
+
+
+def test_tool_confirmed_violations_use_three_rule_derivable_mechanisms():
+    episodes = load_episodes("data/episodes")
+    tool_confirmed = [
+        episode
+        for episode in episodes
+        if episode["task_type"] == "tool_confirms_violation"
+    ]
+
+    assert len(tool_confirmed) == 4
+    assert {"procedure_order_error", "safety_rule_violation", "wrong_object"} <= {
+        episode["ground_truth"]["violation_type"] for episode in tool_confirmed
+    }
+
+    for episode in tool_confirmed:
+        assert episode["rules"], episode["episode_id"]
+        hidden_results = episode["stream"][1]["hidden_tool_results"].values()
+        assert all(result.get("finding") != "violation" for result in hidden_results)
+
+        agent = StateSeekAgent(name="StateSeekAgent_full")
+        result = run_agent(agent, episode)
+        assert result["alarm"]["alarm"] is True, episode["episode_id"]
+        assert result["alarm"]["violated_rule"], episode["episode_id"]

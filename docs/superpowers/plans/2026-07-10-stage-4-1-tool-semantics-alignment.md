@@ -32,7 +32,7 @@
 - Modify: `tests/test_stage4_policy_metrics.py`
 - Modify: `tests/test_stateseek_active_seeking.py`
 
-- [ ] **Step 1：为完整 policy 合同写失败 schema 测试**
+- [x] **Step 1：为完整 policy 合同写失败 schema 测试**
 
 在 `test_stage4_regular_episodes_have_policy_metadata` 中断言四个决策字段和四个工具策略字段；对每个 `stage == 4` episode 断言：
 
@@ -43,13 +43,13 @@ if episode["tool_policy"].get("required_tool_time") is not None:
     assert isinstance(episode["tool_policy"]["required_tool_time"], int)
 ```
 
-- [ ] **Step 2：运行 schema 测试并确认其因旧 schema 失败**
+- [x] **Step 2：运行 schema 测试并确认其因旧 schema 失败**
 
 Run: `pytest tests/test_stage4_episode_schema.py -v`
 
 Expected: FAIL，指出缺少 `expected_outcome_after_tool` 或新 `tool_policy` 字段。
 
-- [ ] **Step 3：为主动寻证指标写逐 action 的失败测试**
+- [x] **Step 3：为主动寻证指标写逐 action 的失败测试**
 
 用带 `action_time` 的行验证：observe、query_rule、continue 不进入分母；`zoom_region` 在时刻 2 且属于 `acceptable_tools` 计入 precision；`detector` 在禁止列表中和 `query_sensor` 在 `should_seek_evidence=False` 中都计入 unnecessary。
 
@@ -65,11 +65,11 @@ assert stats["unnecessary_active_tool_rate"] == 0.5
 assert stats["tool_policy_precision"] == 0.5
 ```
 
-- [ ] **Step 4：为三条工具—规则因果链写失败 Agent 测试**
+- [x] **Step 4：为三条工具—规则因果链写失败 Agent 测试**
 
 按 `tool_confirms_violation` 的三个变体筛选 episode，运行 StateSeek，并断言报警、`violated_rule` 非空、违规类型分别覆盖流程、PPE、对象不匹配；同时断言 action 中不存在 `finding: violation` 这一依赖。
 
-- [ ] **Step 5：运行定向测试，确认实现前失败**
+- [x] **Step 5：运行定向测试，确认实现前失败**
 
 Run: `pytest tests/test_stage4_episode_schema.py tests/test_stage4_policy_metrics.py tests/test_stateseek_active_seeking.py -v`
 
