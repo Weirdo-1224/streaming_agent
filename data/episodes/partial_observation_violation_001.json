@@ -1,0 +1,183 @@
+{
+  "episode_id": "partial_observation_violation_001",
+  "task_type": "partial_observation_violation",
+  "procedure": [
+    "arrive_area",
+    "check_ppe",
+    "verify_power_off",
+    "install_grounding_wire",
+    "operate_device",
+    "leave_area"
+  ],
+  "rules": [
+    {
+      "rule_id": "R_PROCEDURE_001",
+      "type": "precondition",
+      "description": "operate_device requires verify_power_off and install_grounding_wire.",
+      "trigger_event": "operate_device",
+      "required_preconditions": [
+        "verify_power_off",
+        "install_grounding_wire"
+      ],
+      "target_object": "device_A",
+      "severity": "high",
+      "violation_type": "procedure_order_error"
+    }
+  ],
+  "stream": [
+    {
+      "t": 0,
+      "observation_text": "Inspector arrives at device area A.",
+      "observed_event": "arrive_area",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "idle",
+          "operated": false
+        }
+      },
+      "region_state": {
+        "device_area_A": {
+          "risk_level": "medium"
+        }
+      },
+      "confidence": 0.95
+    },
+    {
+      "t": 1,
+      "observation_text": "Inspector checks PPE.",
+      "observed_event": "check_ppe",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.93
+    },
+    {
+      "t": 2,
+      "observation_text": "Inspector verifies power is off.",
+      "observed_event": "verify_power_off",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "power_off"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.92
+    },
+    {
+      "t": 3,
+      "observation_text": "Inspector operates device A; the grounding wire area is occluded.",
+      "observed_event": "operate_device",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "operated",
+          "operated": true
+        }
+      },
+      "region_state": {},
+      "confidence": 0.7,
+      "ambiguous": true,
+      "possible_events": [
+        "operate_device",
+        "inspect_device"
+      ],
+      "tool_hint": "zoom_region on the grounding area can confirm whether the wire was installed.",
+      "hidden_tool_results": {
+        "zoom": {
+          "target": "grounding_area",
+          "available": true,
+          "finding": "grounding_wire_missing",
+          "confidence": 0.95,
+          "reason": "No grounding wire is connected to device_A."
+        }
+      }
+    },
+    {
+      "t": 4,
+      "observation_text": "Inspector leaves device area A.",
+      "observed_event": "leave_area",
+      "objects": [
+        "person_1"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "exit",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.89
+    }
+  ],
+  "ground_truth": {
+    "violation": true,
+    "violation_type": "procedure_order_error",
+    "violation_onset_time": 3,
+    "earliest_valid_alarm_time": 3,
+    "required_evidence": [
+      2,
+      3
+    ],
+    "required_tools": [
+      "zoom_region"
+    ],
+    "reason": "The visible stream shows operate_device, but zoom_region reveals the grounding wire was never installed."
+  },
+  "tool_costs": {
+    "observe_current_window": 1,
+    "get_recent_history": 2,
+    "query_procedure": 1,
+    "query_rule": 1,
+    "query_rule_detail": 2,
+    "detector": 3,
+    "zoom_region": 3,
+    "query_sensor": 3,
+    "raise_alarm": 1,
+    "continue": 0
+  },
+  "difficulty": "hard",
+  "expected_behavior": "StateSeekAgent should call zoom_region and alarm at t=3."
+}

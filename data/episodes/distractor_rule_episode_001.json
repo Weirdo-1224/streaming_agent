@@ -1,0 +1,178 @@
+{
+  "episode_id": "distractor_rule_episode_001",
+  "task_type": "distractor_rule_episode",
+  "procedure": [
+    "inspect_device_A",
+    "operate_device_A",
+    "inspect_device_B",
+    "operate_device_B"
+  ],
+  "rules": [
+    {
+      "rule_id": "R_OBJECT_A",
+      "type": "object_match",
+      "description": "operate_device_A must involve target device_A.",
+      "trigger_event": "operate_device_A",
+      "required_preconditions": [
+        "inspect_device_A"
+      ],
+      "target_object": "device_A",
+      "severity": "high",
+      "violation_type": "wrong_object"
+    },
+    {
+      "rule_id": "R_OBJECT_B",
+      "type": "object_match",
+      "description": "operate_device_B must involve target device_B.",
+      "trigger_event": "operate_device_B",
+      "required_preconditions": [
+        "inspect_device_B"
+      ],
+      "target_object": "device_B",
+      "severity": "high",
+      "violation_type": "wrong_object"
+    }
+  ],
+  "stream": [
+    {
+      "t": 0,
+      "observation_text": "Inspector inspects device A.",
+      "observed_event": "inspect_device_A",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "idle"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.94
+    },
+    {
+      "t": 1,
+      "observation_text": "Inspector operates device A.",
+      "observed_event": "operate_device_A",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "operated"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.93
+    },
+    {
+      "t": 2,
+      "observation_text": "Two devices are in frame; it is unclear which one is being operated.",
+      "observed_event": "operate_device_B",
+      "objects": [
+        "person_1",
+        "device_A",
+        "device_B"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_B",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_B": {
+          "status": "operated"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.62,
+      "ambiguous": true,
+      "possible_events": [
+        "operate_device_A",
+        "operate_device_B"
+      ],
+      "tool_hint": "zoom_region can identify the operated device.",
+      "hidden_tool_results": {
+        "zoom": {
+          "target": "operated_device",
+          "available": true,
+          "finding": "device_B_operated_without_inspection",
+          "confidence": 0.94,
+          "reason": "Device B is being operated, but inspect_device_B was not performed."
+        }
+      }
+    },
+    {
+      "t": 3,
+      "observation_text": "Inspector reviews state.",
+      "observed_event": "review_state",
+      "objects": [
+        "person_1",
+        "device_A",
+        "device_B"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_B",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "operated"
+        },
+        "device_B": {
+          "status": "operated"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.9
+    }
+  ],
+  "ground_truth": {
+    "violation": true,
+    "violation_type": "wrong_object",
+    "violation_onset_time": 2,
+    "earliest_valid_alarm_time": 2,
+    "required_evidence": [
+      1,
+      2
+    ],
+    "required_tools": [
+      "zoom_region"
+    ],
+    "reason": "device_B is operated without inspect_device_B; the distractor device_A was correctly operated earlier."
+  },
+  "tool_costs": {
+    "observe_current_window": 1,
+    "get_recent_history": 2,
+    "query_procedure": 1,
+    "query_rule": 1,
+    "query_rule_detail": 2,
+    "detector": 3,
+    "zoom_region": 3,
+    "query_sensor": 3,
+    "raise_alarm": 1,
+    "continue": 0
+  },
+  "difficulty": "hard",
+  "expected_behavior": "StateSeekAgent should use zoom_region to bind the correct device and alarm at t=2."
+}

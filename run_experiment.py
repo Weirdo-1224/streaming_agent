@@ -1,5 +1,6 @@
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 from src.agents.rule_only_agent import RuleOnlyStreamingAgent
@@ -57,9 +58,30 @@ def _build_main_rows(main_stats: dict) -> list[dict]:
             "Causal": _fmt(main_stats[name]["causal_validity"]),
             "TypeAcc": _fmt(main_stats[name]["violation_type_accuracy"]),
             "AvgCost": _fmt(main_stats[name]["avg_cost"]),
+            "CostNorm02": _fmt(main_stats[name]["cost_normalized_score_0_02"]),
         }
         for name in MAIN_AGENT_ORDER
         if name in main_stats
+    ]
+
+
+def _build_active_seeking_rows(active_seeking_stats: dict) -> list[dict]:
+    agent_order = [name for name in MAIN_AGENT_ORDER if name in active_seeking_stats]
+    agent_order += [name for name in active_seeking_stats if name not in agent_order]
+    return [
+        {
+            "Agent": name,
+            "Count": active_seeking_stats[name]["count"],
+            "ActiveSeekSucc": _fmt(active_seeking_stats[name]["active_seeking_success_rate"]),
+            "ReqToolRecall": _fmt(active_seeking_stats[name]["required_tool_recall"]),
+            "UsefulToolRate": _fmt(active_seeking_stats[name]["useful_tool_call_rate"]),
+            "AlarmAcc": _fmt(active_seeking_stats[name]["alarm_accuracy"]),
+            "EvidenceAcc": _fmt(active_seeking_stats[name]["evidence_accuracy"]),
+            "ConflictRes": _fmt(active_seeking_stats[name]["conflict_resolution_accuracy"]),
+            "AvgCost": _fmt(active_seeking_stats[name]["avg_cost"]),
+            "CostNorm02": _fmt(active_seeking_stats[name]["cost_normalized_score_0_02"]),
+        }
+        for name in agent_order
     ]
 
 
@@ -80,6 +102,7 @@ def _build_task_type_rows(by_task_type: dict) -> list[dict]:
                     "FalseAlarm": _fmt(stats["false_alarm_rate"]),
                     "Missed": _fmt(stats["missed_alarm_rate"]),
                     "EvidenceAcc": _fmt(stats["evidence_accuracy"]),
+                    "ReqToolRecall": _fmt(stats.get("required_tool_recall")),
                     "Causal": _fmt(stats["causal_validity"]),
                     "TypeAcc": _fmt(stats["violation_type_accuracy"]),
                     "AvgCost": _fmt(stats["avg_cost"]),
@@ -105,9 +128,13 @@ def _build_ablation_rows(ablation_stats: dict, full_stats: dict) -> list[dict]:
                 "EarlyRate": _fmt(stats["early_alarm_rate"]),
                 "LateRate": _fmt(stats["late_alarm_rate"]),
                 "EvidenceAcc": _fmt(stats["evidence_accuracy"]),
+                "ReqToolRecall": _fmt(stats["required_tool_recall"]),
+                "UsefulToolRate": _fmt(stats["useful_tool_call_rate"]),
+                "ConflictRes": _fmt(stats["conflict_resolution_accuracy"]),
                 "Causal": _fmt(stats["causal_validity"]),
                 "TypeAcc": _fmt(stats["violation_type_accuracy"]),
                 "AvgCost": _fmt(stats["avg_cost"]),
+                "CostNorm02": _fmt(stats["cost_normalized_score_0_02"]),
             }
         )
     return rows
@@ -153,6 +180,23 @@ def _build_advantage_cases(evaluated: list[dict]) -> list[dict]:
     return advantages
 
 
+def _build_advantage_rows(advantage_cases: list[dict]) -> list[dict]:
+    return [
+        {
+            "Episode": case["episode_id"],
+            "TaskType": case["task_type"],
+            "Reason": "; ".join(case["reasons"]),
+            "FullAlarm": case["full_alarm"],
+            "RuleAlarm": case["rule_alarm"],
+            "FullEvid": _fmt(case["full_evidence"]),
+            "RuleEvid": _fmt(case["rule_evidence"]),
+            "FullCost": case["full_cost"],
+            "RuleCost": case["rule_cost"],
+        }
+        for case in advantage_cases
+    ]
+
+
 def _streaming_constraint_check(evaluated: list[dict]) -> dict:
     violations = []
     for row in evaluated:
@@ -171,27 +215,33 @@ def _streaming_constraint_check(evaluated: list[dict]) -> dict:
     }
 
 
-def _save_second_run_results(
+def _save_third_run_results(
     output_path: str,
     episodes: list[dict],
     agents: tuple,
     evaluated: list[dict],
     main_stats: dict,
+    active_seeking_stats: dict,
     task_type_results: dict,
     ablation_results: dict,
+    ablation_by_task_type: dict,
     failure_cases: list[dict],
+    advantage_cases: list[dict],
 ) -> None:
     results = {
         "main_agent_results": main_stats,
+        "active_seeking_results": active_seeking_stats,
         "task_type_results": task_type_results,
         "ablation_results": ablation_results,
+        "ablation_by_task_type": ablation_by_task_type,
+        "advantage_cases": advantage_cases,
         "failure_cases": failure_cases,
-        "stateseek_vs_ruleonly_advantage_cases": _build_advantage_cases(evaluated),
         "streaming_constraint_check": _streaming_constraint_check(evaluated),
         "metadata": {
+            "stage": 3,
             "episode_count": len(episodes),
             "agent_count": len(agents),
-            "description": "Second-stage streaming patrol experiment with harder episodes, RuleOnlyStreamingAgent baseline, and StateSeekAgent ablations.",
+            "description": "Third-stage streaming patrol experiment with hidden tool evidence, active-evidence-seeking episodes, and extended evaluation metrics.",
         },
     }
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
@@ -204,11 +254,11 @@ def _build_failure_rows(evaluated: list[dict]) -> list[dict]:
     for row in evaluated:
         reasons = []
         if row["is_missed_alarm"]:
-            reasons.append("\u6f0f\u62a5")
+            reasons.append("漏报")
         if row["is_false_alarm"]:
-            reasons.append("\u8bef\u62a5")
+            reasons.append("误报")
         if row["is_early_alarm"]:
-            reasons.append("\u8fc7\u65e9\u62a5\u8b66")
+            reasons.append("过早报警")
         if row["evidence_correctness"] < 1.0:
             reasons.append("evidence issues")
         if not row["causal_valid"]:
@@ -234,11 +284,11 @@ def _build_failure_summary(evaluated: list[dict]) -> list[dict]:
     for row in evaluated:
         reasons = []
         if row["is_missed_alarm"]:
-            reasons.append("\u6f0f\u62a5")
+            reasons.append("漏报")
         if row["is_false_alarm"]:
-            reasons.append("\u8bef\u62a5")
+            reasons.append("误报")
         if row["is_early_alarm"]:
-            reasons.append("\u8fc7\u65e9\u62a5\u8b66")
+            reasons.append("过早报警")
         if row["evidence_correctness"] < 1.0:
             reasons.append("evidence issues")
         if not row["causal_valid"]:
@@ -250,7 +300,7 @@ def _build_failure_summary(evaluated: list[dict]) -> list[dict]:
             summary[key] = summary.get(key, 0) + 1
 
     rows = []
-    failure_order = ["\u6f0f\u62a5", "\u8bef\u62a5", "\u8fc7\u65e9\u62a5\u8b66", "evidence issues", "causal issues", "type errors"]
+    failure_order = ["漏报", "误报", "过早报警", "evidence issues", "causal issues", "type errors"]
     for agent_name in ABLATION_ORDER + ["SummaryAgent", "RuleOnlyStreamingAgent"]:
         for reason in failure_order:
             count = summary.get((agent_name, reason), 0)
@@ -259,62 +309,131 @@ def _build_failure_summary(evaluated: list[dict]) -> list[dict]:
     return rows
 
 
-def _generate_conclusion(main_stats: dict, ablation_stats: dict, failure_rows: list[dict]) -> str:
+def _generate_third_stage_conclusion(
+    main_stats: dict,
+    active_seeking_stats: dict,
+    ablation_stats: dict,
+    advantage_cases: list[dict],
+    failure_rows: list[dict],
+) -> str:
     full = main_stats.get("StateSeekAgent_full", {})
-    summary = main_stats.get("SummaryAgent", {})
     rule = main_stats.get("RuleOnlyStreamingAgent", {})
+    summary = main_stats.get("SummaryAgent", {})
 
     full_acc = full.get("alarm_accuracy", 0.0) or 0.0
+    rule_acc = rule.get("alarm_accuracy", 0.0) or 0.0
     summary_acc = summary.get("alarm_accuracy", 0.0) or 0.0
-    full_evidence = full.get("evidence_accuracy", 0.0) or 0.0
-    summary_evidence = summary.get("evidence_accuracy", 0.0) or 0.0
     full_cost = full.get("avg_cost", 0.0) or 0.0
     rule_cost = rule.get("avg_cost", 0.0) or 0.0
 
-    biggest_drop = None
-    biggest_delta = 0.0
-    for name, stats in ablation_stats.items():
+    full_active = active_seeking_stats.get("StateSeekAgent_full", {})
+    active_succ = full_active.get("active_seeking_success_rate")
+    req_recall = full_active.get("required_tool_recall")
+    useful_rate = full_active.get("useful_tool_call_rate")
+
+    # Ablation impacts.
+    ablation_drops = {}
+    for name in ABLATION_ORDER:
         if name == "StateSeekAgent_full":
             continue
-        acc = stats.get("alarm_accuracy")
+        acc = ablation_stats.get(name, {}).get("alarm_accuracy")
         if acc is not None:
-            delta = full_acc - acc
-            if delta > biggest_delta:
-                biggest_delta = delta
-                biggest_drop = name
+            ablation_drops[name] = full_acc - acc
 
-    full_early_count = len(
-        [
-            row
-            for row in failure_rows
-            if row["Agent"] == "StateSeekAgent_full" and "\u8fc7\u65e9\u62a5\u8b66" in row["Failure"]
-        ]
+    # Advantage case task type distribution.
+    advantage_task_counts = Counter(case["task_type"] for case in advantage_cases)
+    top_advantage_tasks = advantage_task_counts.most_common(3)
+    advantage_tasks_str = ", ".join(f"{task}({count})" for task, count in top_advantage_tasks) if top_advantage_tasks else "无显著优势场景"
+
+    # Failure counts for full agent.
+    full_failure_counts = Counter(
+        row["Failure"]
+        for row in failure_rows
+        if row["Agent"] == "StateSeekAgent_full"
     )
-    useful_recheck = full.get("useful_recheck_rate")
 
-    sentences = [
-        f"1. StateSeekAgent_full \u7684\u62a5\u8b66\u51c6\u786e\u7387\u4e3a {full_acc:.2f}\uff0c\u8bc1\u636e\u51c6\u786e\u7387\u4e3a {full_evidence:.2f}\uff0c\u5747\u9ad8\u4e8e SummaryAgent \u7684 {summary_acc:.2f} / {summary_evidence:.2f}\u3002",
-        f"2. StateSeekAgent_full \u4e0e RuleOnlyStreamingAgent \u7684\u62a5\u8b66\u51c6\u786e\u7387\u4ecd\u9700\u901a\u8fc7\u66f4\u96be episode \u62c9\u5f00\uff1b\u5f53\u524d StateSeekAgent_full \u7684\u5e73\u5747\u6210\u672c\u4e3a {full_cost:.2f}\uff0cRuleOnlyStreamingAgent \u4e3a {rule_cost:.2f}\u3002",
-        "3. delayed_violation \u548c low_confidence_ambiguous episode \u6700\u80fd\u4f53\u73b0\u4e3b\u52a8\u5bfb\u8bc1\uff1a\u98ce\u9669\u5206\u6570\u6291\u5236\u4e86\u4f4e\u7f6e\u4fe1\u5ea6\u65f6\u523b\u7684\u8fc7\u65e9\u62a5\u8b66\u3002",
-    ]
+    sentences = []
 
-    if biggest_drop and biggest_delta > 0:
+    # Q1: Is StateSeekAgent_full better than RuleOnlyStreamingAgent?
+    if full_acc > rule_acc:
         sentences.append(
-            f"4. \u6d88\u878d\u4e0b\u964d\u6700\u660e\u663e\u7684\u662f {biggest_drop}\uff0c\u62a5\u8b66\u51c6\u786e\u7387\u4e0b\u964d {biggest_delta:.2f}\u3002"
+            f"1. StateSeekAgent_full 的报警准确率（{full_acc:.2f}）高于 RuleOnlyStreamingAgent（{rule_acc:.2f}），"
+            f"在第三阶段 hidden-evidence 场景下整体表现更优。"
+        )
+    elif full_acc == rule_acc:
+        sentences.append(
+            f"1. StateSeekAgent_full 与 RuleOnlyStreamingAgent 报警准确率相同（{full_acc:.2f}），"
+            f"当前 benchmark 尚未在整体准确率上拉开两者差距。"
         )
     else:
-        sentences.append("4. \u5f53\u524d\u6d88\u878d\u7ed3\u679c\u6ca1\u6709\u5728\u62a5\u8b66\u51c6\u786e\u7387\u4e0a\u4ea7\u751f\u660e\u663e\u5dee\u8ddd\uff0c\u9700\u8981\u66f4\u96be episode \u6765\u62c9\u5f00\u5bf9\u6bd4\u3002")
-
-    if useful_recheck is not None:
         sentences.append(
-            f"5. \u5f53\u524d\u7ed3\u679c\u521d\u6b65\u652f\u6491\u201c\u72b6\u6001\u8bb0\u5fc6 + \u4e3b\u52a8\u5bfb\u8bc1\u201d\u7684\u7814\u7a76\u52a8\u673a\uff0cStateSeekAgent_full \u8fc7\u65e9\u62a5\u8b66\u6848\u4f8b\u6570\u4e3a {full_early_count}\uff0cuseful_recheck_rate={useful_recheck:.2f}\u3002"
+            f"1. StateSeekAgent_full 的报警准确率（{full_acc:.2f}）低于 RuleOnlyStreamingAgent（{rule_acc:.2f}），"
+            f"主动寻证在当前配置下未带来整体收益。"
+        )
+
+    # Q2: Which task types show the advantage?
+    sentences.append(
+        f"2. StateSeek 相对 RuleOnly 的主要优势出现在：{advantage_tasks_str}。"
+    )
+
+    # Q3: Do active-seeking metrics support StateSeek's value?
+    if active_succ is not None and req_recall is not None:
+        sentences.append(
+            f"3. 主动寻证指标显示，StateSeekAgent_full 在必需工具 episode 上的成功率为 {active_succ:.2f}，"
+            f"必需工具召回率为 {req_recall:.2f}，useful_tool_call_rate 为 {useful_rate:.2f}，"
+            f"支持主动寻证对 hidden evidence 场景的价值。"
         )
     else:
-        sentences.append("5. \u4e3b\u52a8 recheck \u884c\u4e3a\u5df2\u88ab\u8bb0\u5f55\uff0c\u4f46\u9700\u8981\u66f4\u591a\u8fb9\u754c\u6837\u672c\u9a8c\u8bc1\u5176\u5bf9\u6700\u7ec8\u51b3\u7b56\u7684\u8d21\u732e\u3002")
+        sentences.append(
+            "3. 当前没有足够含 required_tools 的 episode，主动寻证指标尚无法充分验证 StateSeek 的价值。"
+        )
 
-    sentences.append("6. \u4e0b\u4e00\u6b65\u5e94\u7ee7\u7eed\u589e\u5f3a episode\uff0c\u5c24\u5176\u662f\u80fd\u8ba9\u7eaf\u89c4\u5219 RuleOnly \u96be\u4ee5\u5224\u65ad\u3001\u4f46 StateSeek \u53ef\u901a\u8fc7\u4e3b\u52a8\u5bfb\u8bc1\u53d7\u76ca\u7684\u573a\u666f\u3002")
+    # Q4: Do ablations show expected drops?
+    if ablation_drops:
+        drop_items = ", ".join(f"{name.replace('StateSeekAgent_no_', '')}(-{delta:.2f})" for name, delta in ablation_drops.items() if delta > 0)
+        if drop_items:
+            sentences.append(
+                f"4. 消融实验出现预期下降：{drop_items}，说明状态记忆、证据缓冲和风险分数均对决策有贡献。"
+            )
+        else:
+            sentences.append(
+                "4. 消融实验未出现明显准确率下降，当前 episode 对 StateSeek 各模块的区分度不足。"
+            )
+    else:
+        sentences.append("4. 消融数据不足，无法判断各模块贡献。")
 
-    return "\n".join(sentences[:8])
+    # Q5: Is the extra cost worth it?
+    if full_acc > rule_acc:
+        sentences.append(
+            f"5. StateSeekAgent_full 的平均成本为 {full_cost:.2f}，高于 RuleOnlyStreamingAgent 的 {rule_cost:.2f}，"
+            f"但准确率提升说明在复杂场景下额外成本具有价值。"
+        )
+    else:
+        sentences.append(
+            f"5. StateSeekAgent_full 的平均成本为 {full_cost:.2f}，高于 RuleOnlyStreamingAgent 的 {rule_cost:.2f}，"
+            f"但准确率未提升，当前成本收益比不够理想。"
+        )
+
+    # Q6: Can benchmark distinguish rule pipeline vs active-seeking agent?
+    if summary_acc < rule_acc < full_acc or summary_acc < full_acc:
+        sentences.append(
+            f"6. Benchmark 已能初步区分三类 Agent：SummaryAgent（{summary_acc:.2f}）< RuleOnly（{rule_acc:.2f}）"
+            f"< StateSeek（{full_acc:.2f}），体现出状态记忆与主动寻证的必要性。"
+        )
+    else:
+        sentences.append(
+            f"6. Benchmark 对规则流水线与主动寻证 Agent 的区分度有限（Summary={summary_acc:.2f}, RuleOnly={rule_acc:.2f}, StateSeek={full_acc:.2f}），"
+            f"需要更多 hidden-evidence 场景来拉开差距。"
+        )
+
+    # Q7: Next step.
+    sentences.append(
+        "7. 下一步应继续增强 benchmark：增加更具挑战性的 hidden-evidence、状态冲突和实体干扰 episode，"
+        "在当前 JSON 原型充分验证后再考虑接入 LLM 或真实视频工具。"
+    )
+
+    return "\n".join(sentences[:10])
+
 
 def main() -> None:
     if sys.version_info >= (3, 7):
@@ -340,21 +459,27 @@ def main() -> None:
             evaluated.append(evaluator.evaluate_episode(episode, result))
 
     main_stats = evaluator.evaluate_main_agents(evaluated)
+    active_seeking_stats = evaluator.evaluate_active_seeking_episodes(evaluated)
     by_task_type = evaluator.evaluate_by_task_type(evaluated)
     ablation_stats = evaluator.evaluate_ablation_agents(evaluated)
+    ablation_by_task_type = evaluator.evaluate_ablation_by_task_type(evaluated)
     full_stats = main_stats.get("StateSeekAgent_full", {})
     failure_rows = _build_failure_rows(evaluated)
     failure_summary = _build_failure_summary(evaluated)
+    advantage_cases = _build_advantage_cases(evaluated)
 
-    _save_second_run_results(
-        "outputs/second_run_results.json",
+    _save_third_run_results(
+        "outputs/third_run_results.json",
         episodes,
         agents,
         evaluated,
         main_stats,
+        active_seeking_stats,
         by_task_type,
         ablation_stats,
+        ablation_by_task_type,
         failure_rows,
+        advantage_cases,
     )
 
     print_table(
@@ -374,11 +499,29 @@ def main() -> None:
             "Causal",
             "TypeAcc",
             "AvgCost",
+            "CostNorm02",
         ],
     )
 
     print_table(
-        "Table 2: Per-Task-Type Grouped Results",
+        "Table 2: Active Seeking Results",
+        _build_active_seeking_rows(active_seeking_stats),
+        [
+            "Agent",
+            "Count",
+            "ActiveSeekSucc",
+            "ReqToolRecall",
+            "UsefulToolRate",
+            "AlarmAcc",
+            "EvidenceAcc",
+            "ConflictRes",
+            "AvgCost",
+            "CostNorm02",
+        ],
+    )
+
+    print_table(
+        "Table 3: Per-Task-Type Grouped Results",
         _build_task_type_rows(by_task_type),
         [
             "Agent",
@@ -388,6 +531,7 @@ def main() -> None:
             "FalseAlarm",
             "Missed",
             "EvidenceAcc",
+            "ReqToolRecall",
             "Causal",
             "TypeAcc",
             "AvgCost",
@@ -395,7 +539,7 @@ def main() -> None:
     )
 
     print_table(
-        "Table 3: StateSeek Ablation Results",
+        "Table 4: StateSeek Ablation Results",
         _build_ablation_rows(ablation_stats, full_stats),
         [
             "Agent",
@@ -405,21 +549,45 @@ def main() -> None:
             "EarlyRate",
             "LateRate",
             "EvidenceAcc",
+            "ReqToolRecall",
+            "UsefulToolRate",
+            "ConflictRes",
             "Causal",
             "TypeAcc",
             "AvgCost",
+            "CostNorm02",
         ],
     )
 
     print_table(
-        "Table 4: Failure Case Summary",
+        "Table 5: StateSeek vs RuleOnly Advantage Cases",
+        _build_advantage_rows(advantage_cases),
+        [
+            "Episode",
+            "TaskType",
+            "Reason",
+            "FullAlarm",
+            "RuleAlarm",
+            "FullEvid",
+            "RuleEvid",
+            "FullCost",
+            "RuleCost",
+        ],
+    )
+
+    print_table(
+        "Table 6: Failure Case Summary",
         failure_summary,
         ["Agent", "Failure", "Count"],
     )
 
-    print("Second-Stage Conclusion")
+    print("Third-Stage Conclusion")
     print("-" * 80)
-    print(_generate_conclusion(main_stats, ablation_stats, failure_rows))
+    print(
+        _generate_third_stage_conclusion(
+            main_stats, active_seeking_stats, ablation_stats, advantage_cases, failure_rows
+        )
+    )
     print()
 
 

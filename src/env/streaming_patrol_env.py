@@ -1,4 +1,4 @@
-﻿from copy import deepcopy
+from copy import deepcopy
 
 from src.env.action import (
     CONTINUE,
@@ -7,11 +7,27 @@ from src.env.action import (
     OBSERVE_CURRENT_WINDOW,
     QUERY_PROCEDURE,
     QUERY_RULE,
+    QUERY_RULE_DETAIL,
+    QUERY_SENSOR,
     RAISE_ALARM,
+    ZOOM_REGION,
     validate_action,
 )
 from src.env.observation import sanitize_observation
-from src.tools.detector_tool import DetectorTool
+
+
+DEFAULT_TOOL_COSTS = {
+    OBSERVE_CURRENT_WINDOW: 1,
+    GET_RECENT_HISTORY: 2,
+    QUERY_PROCEDURE: 1,
+    QUERY_RULE: 1,
+    QUERY_RULE_DETAIL: 2,
+    DETECTOR: 3,
+    ZOOM_REGION: 3,
+    QUERY_SENSOR: 3,
+    RAISE_ALARM: 1,
+    CONTINUE: 0,
+}
 
 
 class StreamingPatrolEnv:
@@ -23,7 +39,8 @@ class StreamingPatrolEnv:
         self._procedure = deepcopy(episode.get("procedure", []))
         self._rules = deepcopy(episode.get("rules", []))
         self._stream = deepcopy(episode.get("stream", []))
-        self._tool_costs = deepcopy(episode.get("tool_costs", {}))
+        provided_costs = deepcopy(episode.get("tool_costs", {}))
+        self._tool_costs = {**DEFAULT_TOOL_COSTS, **provided_costs}
         self.current_t_index = 0
         self._alarm = None
         self._done = False
@@ -34,6 +51,9 @@ class StreamingPatrolEnv:
             return -1
         return self._stream[self.current_t_index]["t"]
 
+    def _current_raw_window(self) -> dict:
+        return self._stream[self.current_t_index]
+
     def reset(self) -> dict:
         self.current_t_index = 0
         self._alarm = None
@@ -41,11 +61,14 @@ class StreamingPatrolEnv:
         return self.observe_current_window()
 
     def observe_current_window(self) -> dict:
-        return sanitize_observation(self._stream[self.current_t_index])
+        return sanitize_observation(self._current_raw_window())
 
     def get_recent_history(self, k: int) -> list[dict]:
         start = max(0, self.current_t_index - max(0, int(k)) + 1)
-        return [sanitize_observation(item) for item in self._stream[start : self.current_t_index + 1]]
+        return [
+            sanitize_observation(item, include_history=True)
+            for item in self._stream[start : self.current_t_index + 1]
+        ]
 
     def query_procedure(self) -> list[str]:
         return deepcopy(self._procedure)
@@ -58,6 +81,10 @@ class StreamingPatrolEnv:
                 return deepcopy(rule)
         return {}
 
+    def query_rule_detail(self, rule_id: str) -> dict:
+        """Return static rule details only; never leak hidden sensor/detector data."""
+        return self.query_rule(rule_id)
+
     def raise_alarm(self, reason: str, evidence: list[int], **extra) -> dict:
         self._alarm = {
             "alarm": True,
@@ -67,6 +94,23 @@ class StreamingPatrolEnv:
         }
         self._alarm.update(extra)
         return deepcopy(self._alarm)
+
+    def _hidden_tool_result(self, key: str):
+        """Return a hidden tool result for the current window, if available."""
+        hidden = self._current_raw_window().get("hidden_tool_results", {})
+        return deepcopy(hidden.get(key, {"available": False}))
+
+    def detector(self, detector_name: str = "recognize_action") -> dict:
+        """Return hidden detector evidence for the current window, if available."""
+        return self._hidden_tool_result("detector")
+
+    def zoom_region(self, target: str) -> dict:
+        """Return hidden zoom-region evidence for the current window, if available."""
+        return self._hidden_tool_result("zoom")
+
+    def query_sensor(self, device_id: str) -> dict:
+        """Return hidden sensor evidence for the current window, if available."""
+        return self._hidden_tool_result("sensor")
 
     def step(self, action: dict) -> dict:
         validate_action(action)
@@ -83,9 +127,14 @@ class StreamingPatrolEnv:
             tool_result = self.query_procedure()
         elif action_type == QUERY_RULE:
             tool_result = self.query_rule(action.get("rule_id"))
+        elif action_type == QUERY_RULE_DETAIL:
+            tool_result = self.query_rule_detail(action["rule_id"])
         elif action_type == DETECTOR:
-            current = self.observe_current_window()
-            tool_result = DetectorTool.run(action.get("detector_name", "recognize_action"), current)
+            tool_result = self.detector(action.get("detector_name", "recognize_action"))
+        elif action_type == ZOOM_REGION:
+            tool_result = self.zoom_region(action["target"])
+        elif action_type == QUERY_SENSOR:
+            tool_result = self.query_sensor(action["device_id"])
         elif action_type == RAISE_ALARM:
             tool_result = self.raise_alarm(
                 action.get("reason", ""),

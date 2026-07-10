@@ -18,6 +18,7 @@ class StateMemory:
         self.violations = []
         self.risk_score = 0.0
         self.conflicts = []
+        self.hidden_issues = []
         self._use_person_state = use_person_state
         self._use_device_state = use_device_state
         self._use_evidence_buffer = use_evidence_buffer

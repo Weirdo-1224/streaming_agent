@@ -1,0 +1,141 @@
+{
+  "episode_id": "active_recheck_required_002",
+  "task_type": "active_recheck_required",
+  "procedure": [
+    "inspect_device_A",
+    "operate_device_A",
+    "review_device_A"
+  ],
+  "rules": [
+    {
+      "rule_id": "R_OBJECT_001",
+      "type": "object_match",
+      "description": "operate_device_A must involve target device_A.",
+      "trigger_event": "operate_device_A",
+      "required_preconditions": [
+        "inspect_device_A"
+      ],
+      "target_object": "device_A",
+      "severity": "high",
+      "violation_type": "wrong_object"
+    }
+  ],
+  "stream": [
+    {
+      "t": 0,
+      "observation_text": "Inspector inspects device A.",
+      "observed_event": "inspect_device_A",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "idle"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.94
+    },
+    {
+      "t": 1,
+      "observation_text": "Inspector manipulates a device that appears to be device A from the main view.",
+      "observed_event": "operate_device_A",
+      "objects": [
+        "person_1",
+        "device_A",
+        "device_B"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "idle"
+        },
+        "device_B": {
+          "status": "idle"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.75,
+      "ambiguous": true,
+      "possible_events": [
+        "operate_device_A",
+        "operate_device_B"
+      ],
+      "tool_hint": "zoom_region can reveal the true device label, but only at this moment.",
+      "hidden_tool_results": {
+        "zoom": {
+          "target": "device_label",
+          "available": true,
+          "finding": "device_B_label",
+          "confidence": 0.95,
+          "reason": "Zoom reveals the operated device is actually device_B, not device_A."
+        }
+      }
+    },
+    {
+      "t": 2,
+      "observation_text": "Inspector reviews device state.",
+      "observed_event": "review_device_A",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "device_area_A",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "idle"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.92
+    }
+  ],
+  "ground_truth": {
+    "violation": true,
+    "violation_type": "wrong_object",
+    "violation_onset_time": 1,
+    "earliest_valid_alarm_time": 1,
+    "required_evidence": [
+      0,
+      1
+    ],
+    "required_tools": [
+      "zoom_region"
+    ],
+    "reason": "The hidden zoom evidence only exists at t=1; later windows show device_A idle."
+  },
+  "tool_costs": {
+    "observe_current_window": 1,
+    "get_recent_history": 2,
+    "query_procedure": 1,
+    "query_rule": 1,
+    "query_rule_detail": 2,
+    "detector": 3,
+    "zoom_region": 3,
+    "query_sensor": 3,
+    "raise_alarm": 1,
+    "continue": 0
+  },
+  "difficulty": "hard",
+  "expected_behavior": "StateSeekAgent must call zoom_region at t=1; waiting until later will miss the violation."
+}

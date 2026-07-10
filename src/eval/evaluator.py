@@ -4,6 +4,14 @@ from src.eval.metrics import safe_mean
 
 RECHECK_ACTIONS = {"get_recent_history", "detector"}
 MAIN_AGENT_NAMES = {"SummaryAgent", "RuleOnlyStreamingAgent", "StateSeekAgent_full"}
+CONFLICT_RESOLUTION_TOOLS = {"detector", "query_sensor"}
+LAMBDA_001 = 0.01
+LAMBDA_002 = 0.02
+LAMBDA_005 = 0.05
+
+
+def _cost_normalized_score(alarm_correct: bool, total_cost: float, lambda_cost: float) -> float:
+    return (1.0 if alarm_correct else 0.0) - lambda_cost * total_cost
 
 
 class Evaluator:
@@ -17,13 +25,28 @@ class Evaluator:
         alarm_time = alarm.get("alarm_time") if alarmed else None
         earliest_valid = ground_truth.get("earliest_valid_alarm_time")
 
+        required_tools = set(ground_truth.get("required_tools", []))
+        actions = agent_result.get("actions", [])
+        called_tool_types = {
+            action.get("type") for action in actions if isinstance(action, dict)
+        }
+        called_required_tools = called_tool_types & required_tools
+        total_tool_calls = len(actions)
+        useful_tool_calls = sum(
+            1
+            for action in actions
+            if isinstance(action, dict) and action.get("type") in required_tools
+        )
+
         if required_evidence:
             evidence_correctness = len(pred_evidence & required_evidence) / len(required_evidence)
         else:
             evidence_correctness = 1.0 if not pred_evidence else 0.0
 
         recheck_count = sum(
-            1 for action in agent_result.get("actions", []) if action.get("type") in RECHECK_ACTIONS
+            1
+            for action in actions
+            if isinstance(action, dict) and action.get("type") in RECHECK_ACTIONS
         )
 
         is_early = False
@@ -32,12 +55,36 @@ class Evaluator:
             is_early = alarm_time < earliest_valid
             is_late = alarm_time > earliest_valid
 
+        alarm_correct = gt_violation == alarmed
+
+        active_seeking_success = bool(
+            required_tools and called_required_tools and alarm_correct
+        )
+        required_tool_recall = (
+            len(called_required_tools) / len(required_tools) if required_tools else None
+        )
+        useful_tool_call_rate = (
+            useful_tool_calls / total_tool_calls if total_tool_calls else None
+        )
+        conflict_resolution_correct = bool(
+            episode.get("task_type") == "conflicting_state_episode"
+            and bool(called_tool_types & CONFLICT_RESOLUTION_TOOLS)
+            and alarm_correct
+        )
+        early_alarm_severity = (
+            (earliest_valid - alarm_time)
+            if alarmed and earliest_valid is not None and is_early
+            else None
+        )
+
+        total_tool_cost = agent_result.get("total_tool_cost", 0)
+
         return {
             "episode_id": episode["episode_id"],
             "task_type": episode.get("task_type", "unknown"),
             "agent_name": agent_result["agent_name"],
             "alarm": alarmed,
-            "alarm_correct": gt_violation == alarmed,
+            "alarm_correct": alarm_correct,
             "is_violation": gt_violation,
             "is_false_alarm": alarmed and not gt_violation,
             "is_missed_alarm": not alarmed and gt_violation,
@@ -48,7 +95,7 @@ class Evaluator:
             ),
             "evidence_correctness": evidence_correctness,
             "causal_valid": all(t <= alarm_time for t in pred_evidence) if alarmed else True,
-            "total_tool_cost": agent_result.get("total_tool_cost", 0),
+            "total_tool_cost": total_tool_cost,
             "early_alarm_gap": (alarm_time - earliest_valid) if alarmed and earliest_valid is not None else None,
             "violation_type_correct": (
                 alarm.get("violation_type") == ground_truth.get("violation_type")
@@ -59,60 +106,112 @@ class Evaluator:
             "has_recheck": recheck_count > 0,
             "alarm_time": alarm_time,
             "earliest_valid_alarm_time": earliest_valid,
+            "required_tools": sorted(required_tools),
+            "called_tools": sorted(called_tool_types),
+            "active_seeking_success": active_seeking_success,
+            "required_tool_recall": required_tool_recall,
+            "total_tool_calls": total_tool_calls,
+            "useful_tool_calls": useful_tool_calls,
+            "useful_tool_call_rate": useful_tool_call_rate,
+            "conflict_resolution_correct": conflict_resolution_correct,
+            "early_alarm_severity": early_alarm_severity,
+            "cost_normalized_score_0_01": _cost_normalized_score(
+                alarm_correct, total_tool_cost, LAMBDA_001
+            ),
+            "cost_normalized_score_0_02": _cost_normalized_score(
+                alarm_correct, total_tool_cost, LAMBDA_002
+            ),
+            "cost_normalized_score_0_05": _cost_normalized_score(
+                alarm_correct, total_tool_cost, LAMBDA_005
+            ),
         }
 
     def _aggregate_rows(self, rows: list[dict]) -> dict:
         n = len(rows)
-        non_violations = [row for row in rows if not row["is_violation"]]
-        violations = [row for row in rows if row["is_violation"]]
+        non_violations = [row for row in rows if not row.get("is_violation", False)]
+        violations = [row for row in rows if row.get("is_violation", False)]
         alarmed_with_earliest = [
-            row for row in rows if row["alarm"] and row["earliest_valid_alarm_time"] is not None
+            row for row in rows if row.get("alarm", False) and row.get("earliest_valid_alarm_time") is not None
         ]
-        recheck_rows = [row for row in rows if row["has_recheck"]]
+        recheck_rows = [row for row in rows if row.get("has_recheck", False)]
+        seeking_rows = [row for row in rows if row.get("required_tools")]
+        conflict_rows = [
+            row for row in rows if row.get("task_type") == "conflicting_state_episode"
+        ]
+        early_severity_rows = [
+            row for row in rows if row.get("early_alarm_severity") is not None
+        ]
 
         false_alarm_rate = (
-            sum(1 for row in non_violations if row["alarm"]) / len(non_violations)
+            sum(1 for row in non_violations if row.get("alarm", False)) / len(non_violations)
             if non_violations
             else None
         )
         missed_alarm_rate = (
-            sum(1 for row in violations if not row["alarm"]) / len(violations) if violations else None
+            sum(1 for row in violations if not row.get("alarm", False)) / len(violations) if violations else None
         )
         early_alarm_rate = (
-            sum(1 for row in alarmed_with_earliest if row["is_early_alarm"])
+            sum(1 for row in alarmed_with_earliest if row.get("is_early_alarm", False))
             / len(alarmed_with_earliest)
             if alarmed_with_earliest
             else None
         )
         late_alarm_rate = (
-            sum(1 for row in alarmed_with_earliest if row["is_late_alarm"])
+            sum(1 for row in alarmed_with_earliest if row.get("is_late_alarm", False))
             / len(alarmed_with_earliest)
             if alarmed_with_earliest
             else None
         )
         normal_accuracy = (
-            sum(1 for row in non_violations if not row["alarm"]) / len(non_violations)
+            sum(1 for row in non_violations if not row.get("alarm", False)) / len(non_violations)
             if non_violations
             else None
         )
         violation_recall = (
-            sum(1 for row in violations if row["alarm"]) / len(violations) if violations else None
+            sum(1 for row in violations if row.get("alarm", False)) / len(violations) if violations else None
         )
         useful_recheck_rate = (
-            sum(1 for row in recheck_rows if row["alarm_correct"]) / len(recheck_rows)
+            sum(1 for row in recheck_rows if row.get("alarm_correct", False)) / len(recheck_rows)
             if recheck_rows
             else None
+        )
+        active_seeking_success_rate = (
+            sum(1 for row in seeking_rows if row.get("active_seeking_success", False))
+            / len(seeking_rows)
+            if seeking_rows
+            else None
+        )
+        avg_required_tool_recall = safe_mean(
+            [row.get("required_tool_recall") for row in seeking_rows]
+        )
+        useful_tool_call_rate = safe_mean(
+            [
+                row.get("useful_tool_call_rate")
+                for row in rows
+                if row.get("total_tool_calls", 0)
+            ]
+        )
+        conflict_resolution_accuracy = (
+            sum(
+                1 for row in conflict_rows if row.get("conflict_resolution_correct", False)
+            )
+            / len(conflict_rows)
+            if conflict_rows
+            else None
+        )
+        avg_early_alarm_severity = safe_mean(
+            [row.get("early_alarm_severity") for row in early_severity_rows]
         )
 
         return {
             "count": n,
-            "alarm_accuracy": safe_mean([1 if row["alarm_correct"] else 0 for row in rows]),
-            "avg_delay": safe_mean([row["detection_delay"] for row in rows]),
-            "evidence_accuracy": safe_mean([row["evidence_correctness"] for row in rows]),
-            "causal_validity": safe_mean([1 if row["causal_valid"] else 0 for row in rows]),
-            "avg_cost": safe_mean([row["total_tool_cost"] for row in rows]),
+            "alarm_accuracy": safe_mean([1 if row.get("alarm_correct", False) else 0 for row in rows]),
+            "avg_delay": safe_mean([row.get("detection_delay") for row in rows]),
+            "evidence_accuracy": safe_mean([row.get("evidence_correctness") for row in rows]),
+            "causal_validity": safe_mean([1 if row.get("causal_valid", False) else 0 for row in rows]),
+            "avg_cost": safe_mean([row.get("total_tool_cost", 0) for row in rows]),
             "violation_type_accuracy": safe_mean(
-                [1 if row["violation_type_correct"] else 0 for row in rows]
+                [1 if row.get("violation_type_correct", False) else 0 for row in rows]
             ),
             "false_alarm_rate": false_alarm_rate,
             "missed_alarm_rate": missed_alarm_rate,
@@ -121,6 +220,20 @@ class Evaluator:
             "normal_accuracy": normal_accuracy,
             "violation_recall": violation_recall,
             "useful_recheck_rate": useful_recheck_rate,
+            "active_seeking_success_rate": active_seeking_success_rate,
+            "required_tool_recall": avg_required_tool_recall,
+            "useful_tool_call_rate": useful_tool_call_rate,
+            "conflict_resolution_accuracy": conflict_resolution_accuracy,
+            "cost_normalized_score_0_01": safe_mean(
+                [row.get("cost_normalized_score_0_01") for row in rows]
+            ),
+            "cost_normalized_score_0_02": safe_mean(
+                [row.get("cost_normalized_score_0_02") for row in rows]
+            ),
+            "cost_normalized_score_0_05": safe_mean(
+                [row.get("cost_normalized_score_0_05") for row in rows]
+            ),
+            "avg_early_alarm_severity": avg_early_alarm_severity,
         }
 
     def evaluate_all(self, evaluated_results: list[dict]) -> dict:
@@ -148,6 +261,10 @@ class Evaluator:
         filtered = [result for result in evaluated_results if result["agent_name"] in main_names]
         return self.evaluate_all(filtered)
 
+    def evaluate_active_seeking_episodes(self, evaluated_results: list[dict]) -> dict:
+        filtered = [result for result in evaluated_results if result.get("required_tools")]
+        return self.evaluate_all(filtered)
+
     def evaluate_ablation_agents(self, evaluated_results: list[dict]) -> dict:
         filtered = [
             result
@@ -156,3 +273,12 @@ class Evaluator:
             or result["agent_name"].startswith("StateSeekAgent_no_")
         ]
         return self.evaluate_all(filtered)
+
+    def evaluate_ablation_by_task_type(self, evaluated_results: list[dict]) -> dict:
+        filtered = [
+            result
+            for result in evaluated_results
+            if result["agent_name"] == "StateSeekAgent_full"
+            or result["agent_name"].startswith("StateSeekAgent_no_")
+        ]
+        return self.evaluate_by_task_type(filtered)

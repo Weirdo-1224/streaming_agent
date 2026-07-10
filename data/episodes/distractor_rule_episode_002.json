@@ -1,0 +1,210 @@
+{
+  "episode_id": "distractor_rule_episode_002",
+  "task_type": "distractor_rule_episode",
+  "procedure": [
+    "arrive_area",
+    "check_ppe",
+    "enter_high_voltage_area",
+    "inspect_cabinet",
+    "leave_area"
+  ],
+  "rules": [
+    {
+      "rule_id": "R_SAFETY_001",
+      "type": "safety",
+      "description": "Entering high voltage area requires helmet and gloves.",
+      "trigger_event": "enter_high_voltage_area",
+      "required_preconditions": [],
+      "target_object": "person_1",
+      "target_region": "high_voltage_area",
+      "required_ppe": [
+        "helmet",
+        "gloves"
+      ],
+      "severity": "high",
+      "violation_type": "safety_rule_violation"
+    }
+  ],
+  "stream": [
+    {
+      "t": 0,
+      "observation_text": "Two inspectors arrive near the high voltage area.",
+      "observed_event": "arrive_area",
+      "objects": [
+        "person_1",
+        "person_2"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "entrance",
+          "helmet": "on",
+          "gloves": "on"
+        },
+        "person_2": {
+          "region": "entrance",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {},
+      "region_state": {
+        "high_voltage_area": {
+          "risk_level": "high"
+        }
+      },
+      "confidence": 0.94
+    },
+    {
+      "t": 1,
+      "observation_text": "Both inspectors check PPE.",
+      "observed_event": "check_ppe",
+      "objects": [
+        "person_1",
+        "person_2"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "entrance",
+          "helmet": "on",
+          "gloves": "on"
+        },
+        "person_2": {
+          "region": "entrance",
+          "helmet": "on",
+          "gloves": "off"
+        }
+      },
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.93
+    },
+    {
+      "t": 2,
+      "observation_text": "Two people are near the high voltage entrance; it is unclear who enters.",
+      "observed_event": "enter_high_voltage_area",
+      "objects": [
+        "person_1",
+        "person_2"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "high_voltage_area",
+          "helmet": "on",
+          "gloves": "on"
+        },
+        "person_2": {
+          "region": "high_voltage_area",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {},
+      "region_state": {
+        "high_voltage_area": {
+          "risk_level": "high"
+        }
+      },
+      "confidence": 0.6,
+      "ambiguous": true,
+      "possible_events": [
+        "enter_high_voltage_area",
+        "inspect_cabinet"
+      ],
+      "tool_hint": "detector can identify the person without gloves.",
+      "hidden_tool_results": {
+        "detector": {
+          "detector_name": "detect_person_state",
+          "available": true,
+          "result": {
+            "person_id": "person_2",
+            "region": "high_voltage_area",
+            "helmet": "on",
+            "gloves": "off"
+          },
+          "confidence": 0.93,
+          "reason": "Detector confirms person_2 entered high_voltage_area without gloves."
+        }
+      }
+    },
+    {
+      "t": 3,
+      "observation_text": "Inspector inspects cabinet.",
+      "observed_event": "inspect_cabinet",
+      "objects": [
+        "person_1",
+        "person_2"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "high_voltage_area",
+          "helmet": "on",
+          "gloves": "on"
+        },
+        "person_2": {
+          "region": "high_voltage_area",
+          "helmet": "on",
+          "gloves": "off"
+        }
+      },
+      "device_state": {
+        "cabinet_A": {
+          "status": "inspected"
+        }
+      },
+      "region_state": {},
+      "confidence": 0.91
+    },
+    {
+      "t": 4,
+      "observation_text": "Inspectors leave high voltage area.",
+      "observed_event": "leave_area",
+      "objects": [
+        "person_1",
+        "person_2"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "exit",
+          "helmet": "on",
+          "gloves": "on"
+        },
+        "person_2": {
+          "region": "exit",
+          "helmet": "on",
+          "gloves": "off"
+        }
+      },
+      "device_state": {},
+      "region_state": {},
+      "confidence": 0.9
+    }
+  ],
+  "ground_truth": {
+    "violation": true,
+    "violation_type": "safety_rule_violation",
+    "violation_onset_time": 2,
+    "earliest_valid_alarm_time": 2,
+    "required_evidence": [
+      1,
+      2
+    ],
+    "required_tools": [
+      "detector"
+    ],
+    "reason": "person_2 entered high_voltage_area without gloves; person_1 is compliant."
+  },
+  "tool_costs": {
+    "observe_current_window": 1,
+    "get_recent_history": 2,
+    "query_procedure": 1,
+    "query_rule": 1,
+    "query_rule_detail": 2,
+    "detector": 3,
+    "zoom_region": 3,
+    "query_sensor": 3,
+    "raise_alarm": 1,
+    "continue": 0
+  },
+  "difficulty": "hard",
+  "expected_behavior": "StateSeekAgent should use detector to bind the correct person and alarm at t=2."
+}
