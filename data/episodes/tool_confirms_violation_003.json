@@ -6,7 +6,15 @@
     "operate_device",
     "leave_area"
   ],
-  "rules": [],
+  "rules": [
+    {
+      "rule_id": "R_TARGET",
+      "type": "object_match",
+      "trigger_event": "operate_device",
+      "target_object": "device_A",
+      "violation_type": "wrong_object"
+    }
+  ],
   "stream": [
     {
       "t": 0,
@@ -71,8 +79,8 @@
         "detector": {
           "available": true,
           "confidence": 0.95,
-          "finding": "violation",
-          "reason": "Counterfactual tool evidence."
+          "finding": "device_B_operated",
+          "reason": "Detector confirms device_B, rather than device_A, was operated."
         }
       }
     },
@@ -108,7 +116,7 @@
   ],
   "ground_truth": {
     "violation": true,
-    "violation_type": "procedure_order_error",
+    "violation_type": "wrong_object",
     "violation_onset_time": 1,
     "earliest_valid_alarm_time": 1,
     "required_evidence": [
@@ -117,7 +125,7 @@
     "required_tools": [
       "detector"
     ],
-    "reason": "Counterfactual active-seeking outcome."
+    "reason": "Structured tool state and the configured rule establish the violation."
   },
   "tool_costs": {
     "observe_current_window": 1,
@@ -131,7 +139,7 @@
     "raise_alarm": 1,
     "continue": 0
   },
-  "expected_behavior": "Use the policy metadata to make a cost-aware decision.",
+  "expected_behavior": "Seek the specified evidence and apply the rule.",
   "stage": 4,
   "difficulty": "stage4",
   "difficulty_dimensions": {
@@ -143,8 +151,9 @@
   },
   "decision_expectation": {
     "should_seek_evidence": true,
-    "should_alarm": false,
-    "should_defer": false
+    "should_alarm": true,
+    "should_defer": false,
+    "expected_outcome_after_tool": "alarm"
   },
   "tool_policy": {
     "recommended_tools": [
@@ -153,6 +162,7 @@
     "acceptable_tools": [
       "detector"
     ],
-    "forbidden_redundant_tools": []
+    "forbidden_redundant_tools": [],
+    "required_tool_time": 1
   }
 }

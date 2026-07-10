@@ -6,7 +6,17 @@
     "operate_device",
     "leave_area"
   ],
-  "rules": [],
+  "rules": [
+    {
+      "rule_id": "R_PPE",
+      "type": "safety",
+      "target_region": "high_voltage_area",
+      "required_ppe": [
+        "gloves"
+      ],
+      "violation_type": "safety_rule_violation"
+    }
+  ],
   "stream": [
     {
       "t": 0,
@@ -68,11 +78,23 @@
         "operate_device"
       ],
       "hidden_tool_results": {
-        "sensor": {
+        "detector": {
+          "available": false,
+          "confidence": 0.0,
+          "reason": "Detector is unavailable."
+        },
+        "zoom": {
           "available": true,
           "confidence": 0.95,
-          "finding": "violation",
-          "reason": "Counterfactual tool evidence."
+          "result": {
+            "person_state": {
+              "person_1": {
+                "region": "high_voltage_area",
+                "gloves": "off"
+              }
+            }
+          },
+          "reason": "Zoom confirms person_1 entered high voltage area without gloves."
         }
       }
     },
@@ -108,16 +130,16 @@
   ],
   "ground_truth": {
     "violation": true,
-    "violation_type": "procedure_order_error",
+    "violation_type": "safety_rule_violation",
     "violation_onset_time": 1,
     "earliest_valid_alarm_time": 1,
     "required_evidence": [
       1
     ],
     "required_tools": [
-      "query_sensor"
+      "zoom_region"
     ],
-    "reason": "Counterfactual active-seeking outcome."
+    "reason": "Structured tool state and the configured rule establish the violation."
   },
   "tool_costs": {
     "observe_current_window": 1,
@@ -131,7 +153,7 @@
     "raise_alarm": 1,
     "continue": 0
   },
-  "expected_behavior": "Use the policy metadata to make a cost-aware decision.",
+  "expected_behavior": "Seek the specified evidence and apply the rule.",
   "stage": 4,
   "difficulty": "stage4",
   "difficulty_dimensions": {
@@ -143,16 +165,18 @@
   },
   "decision_expectation": {
     "should_seek_evidence": true,
-    "should_alarm": false,
-    "should_defer": false
+    "should_alarm": true,
+    "should_defer": false,
+    "expected_outcome_after_tool": "alarm"
   },
   "tool_policy": {
     "recommended_tools": [
-      "query_sensor"
+      "zoom_region"
     ],
     "acceptable_tools": [
-      "query_sensor"
+      "zoom_region"
     ],
-    "forbidden_redundant_tools": []
+    "forbidden_redundant_tools": [],
+    "required_tool_time": 1
   }
 }

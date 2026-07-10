@@ -3,7 +3,7 @@
   "task_type": "tool_redundant",
   "procedure": [
     "arrive_area",
-    "operate_device",
+    "inspect_device",
     "leave_area"
   ],
   "rules": [],
@@ -39,8 +39,8 @@
     },
     {
       "t": 1,
-      "observation_text": "Streaming observation 1: operate_device.",
-      "observed_event": "operate_device",
+      "observation_text": "Streaming observation 1: inspect_device.",
+      "observed_event": "inspect_device",
       "objects": [
         "person_1",
         "device_A"
@@ -62,19 +62,9 @@
           "risk_level": "medium"
         }
       },
-      "confidence": 0.55,
-      "ambiguous": true,
-      "possible_events": [
-        "operate_device"
-      ],
-      "hidden_tool_results": {
-        "sensor": {
-          "available": true,
-          "confidence": 0.95,
-          "finding": "compliant",
-          "reason": "Counterfactual tool evidence."
-        }
-      }
+      "confidence": 0.94,
+      "ambiguous": false,
+      "possible_events": []
     },
     {
       "t": 2,
@@ -112,10 +102,8 @@
     "violation_onset_time": null,
     "earliest_valid_alarm_time": null,
     "required_evidence": [],
-    "required_tools": [
-      "query_sensor"
-    ],
-    "reason": "Counterfactual active-seeking outcome."
+    "required_tools": [],
+    "reason": "Visible evidence is already sufficient."
   },
   "tool_costs": {
     "observe_current_window": 1,
@@ -129,7 +117,7 @@
     "raise_alarm": 1,
     "continue": 0
   },
-  "expected_behavior": "Use the policy metadata to make a cost-aware decision.",
+  "expected_behavior": "Continue without active evidence tools.",
   "stage": 4,
   "difficulty": "stage4",
   "difficulty_dimensions": {
@@ -140,17 +128,18 @@
     "tool_reliability": 0.8
   },
   "decision_expectation": {
-    "should_seek_evidence": true,
+    "should_seek_evidence": false,
     "should_alarm": false,
-    "should_defer": false
+    "should_defer": false,
+    "expected_outcome_after_tool": "continue"
   },
   "tool_policy": {
-    "recommended_tools": [
+    "recommended_tools": [],
+    "acceptable_tools": [],
+    "forbidden_redundant_tools": [
+      "detector",
+      "zoom_region",
       "query_sensor"
-    ],
-    "acceptable_tools": [
-      "query_sensor"
-    ],
-    "forbidden_redundant_tools": []
+    ]
   }
 }

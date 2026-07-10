@@ -418,11 +418,16 @@
   "decision_expectation": {
     "should_seek_evidence": false,
     "should_alarm": false,
-    "should_defer": false
+    "should_defer": false,
+    "expected_outcome_after_tool": "continue"
   },
   "tool_policy": {
     "recommended_tools": [],
     "acceptable_tools": [],
-    "forbidden_redundant_tools": []
+    "forbidden_redundant_tools": [
+      "detector",
+      "zoom_region",
+      "query_sensor"
+    ]
   }
 }

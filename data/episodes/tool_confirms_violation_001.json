@@ -6,7 +6,17 @@
     "operate_device",
     "leave_area"
   ],
-  "rules": [],
+  "rules": [
+    {
+      "rule_id": "R_GROUND",
+      "type": "precondition",
+      "trigger_event": "operate_device",
+      "preconditions": [
+        "install_grounding_wire"
+      ],
+      "violation_type": "procedure_order_error"
+    }
+  ],
   "stream": [
     {
       "t": 0,
@@ -68,11 +78,13 @@
         "operate_device"
       ],
       "hidden_tool_results": {
-        "zoom": {
+        "detector": {
           "available": true,
           "confidence": 0.95,
-          "finding": "violation",
-          "reason": "Counterfactual tool evidence."
+          "missing_preconditions": [
+            "install_grounding_wire"
+          ],
+          "reason": "Detector confirms operation without grounding wire."
         }
       }
     },
@@ -115,9 +127,9 @@
       1
     ],
     "required_tools": [
-      "zoom_region"
+      "detector"
     ],
-    "reason": "Counterfactual active-seeking outcome."
+    "reason": "Structured tool state and the configured rule establish the violation."
   },
   "tool_costs": {
     "observe_current_window": 1,
@@ -131,7 +143,7 @@
     "raise_alarm": 1,
     "continue": 0
   },
-  "expected_behavior": "Use the policy metadata to make a cost-aware decision.",
+  "expected_behavior": "Seek the specified evidence and apply the rule.",
   "stage": 4,
   "difficulty": "stage4",
   "difficulty_dimensions": {
@@ -143,16 +155,18 @@
   },
   "decision_expectation": {
     "should_seek_evidence": true,
-    "should_alarm": false,
-    "should_defer": false
+    "should_alarm": true,
+    "should_defer": false,
+    "expected_outcome_after_tool": "alarm"
   },
   "tool_policy": {
     "recommended_tools": [
-      "zoom_region"
+      "detector"
     ],
     "acceptable_tools": [
-      "zoom_region"
+      "detector"
     ],
-    "forbidden_redundant_tools": []
+    "forbidden_redundant_tools": [],
+    "required_tool_time": 1
   }
 }

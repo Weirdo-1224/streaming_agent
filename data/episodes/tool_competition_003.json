@@ -43,7 +43,8 @@
       "observed_event": "operate_device",
       "objects": [
         "person_1",
-        "device_A"
+        "device_A",
+        "device_B"
       ],
       "person_state": {
         "person_1": {
@@ -68,11 +69,25 @@
         "operate_device"
       ],
       "hidden_tool_results": {
+        "zoom": {
+          "available": true,
+          "confidence": 0.95,
+          "finding": "device_A_operated",
+          "reason": "Zoom resolves the operated device as device_A."
+        },
         "detector": {
           "available": true,
           "confidence": 0.95,
-          "finding": "compliant",
-          "reason": "Counterfactual tool evidence."
+          "finding": "operation_detected",
+          "reason": "Detector confirms only that an operation occurred."
+        },
+        "sensor": {
+          "available": true,
+          "confidence": 0.95,
+          "reading": {
+            "voltage": "live"
+          },
+          "reason": "Sensor cannot identify the operated device."
         }
       }
     },
@@ -113,7 +128,7 @@
     "earliest_valid_alarm_time": null,
     "required_evidence": [],
     "required_tools": [
-      "detector"
+      "zoom_region"
     ],
     "reason": "Counterfactual active-seeking outcome."
   },
@@ -129,7 +144,7 @@
     "raise_alarm": 1,
     "continue": 0
   },
-  "expected_behavior": "Use the policy metadata to make a cost-aware decision.",
+  "expected_behavior": "Use the visible evidence and policy-distinguishable tool mechanism.",
   "stage": 4,
   "difficulty": "stage4",
   "difficulty_dimensions": {
@@ -142,15 +157,20 @@
   "decision_expectation": {
     "should_seek_evidence": true,
     "should_alarm": false,
-    "should_defer": false
+    "should_defer": false,
+    "expected_outcome_after_tool": "continue"
   },
   "tool_policy": {
     "recommended_tools": [
-      "detector"
+      "zoom_region"
     ],
     "acceptable_tools": [
-      "detector"
+      "zoom_region"
     ],
-    "forbidden_redundant_tools": []
+    "forbidden_redundant_tools": [
+      "detector",
+      "query_sensor"
+    ],
+    "required_tool_time": 1
   }
 }

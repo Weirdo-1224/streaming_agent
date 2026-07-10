@@ -142,7 +142,8 @@
   "decision_expectation": {
     "should_seek_evidence": true,
     "should_alarm": false,
-    "should_defer": false
+    "should_defer": false,
+    "expected_outcome_after_tool": "continue"
   },
   "tool_policy": {
     "recommended_tools": [
@@ -151,6 +152,7 @@
     "acceptable_tools": [
       "zoom_region"
     ],
-    "forbidden_redundant_tools": []
+    "forbidden_redundant_tools": [],
+    "required_tool_time": 1
   }
 }

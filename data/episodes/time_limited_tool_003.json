@@ -6,7 +6,17 @@
     "operate_device",
     "leave_area"
   ],
-  "rules": [],
+  "rules": [
+    {
+      "rule_id": "R_GROUND",
+      "type": "precondition",
+      "trigger_event": "operate_device",
+      "preconditions": [
+        "install_grounding_wire"
+      ],
+      "violation_type": "procedure_order_error"
+    }
+  ],
   "stream": [
     {
       "t": 0,
@@ -71,8 +81,10 @@
         "detector": {
           "available": true,
           "confidence": 0.95,
-          "finding": "violation",
-          "reason": "Counterfactual tool evidence."
+          "missing_preconditions": [
+            "install_grounding_wire"
+          ],
+          "reason": "Only this window contains the missing-grounding evidence."
         }
       }
     },
@@ -103,7 +115,14 @@
       },
       "confidence": 0.94,
       "ambiguous": false,
-      "possible_events": []
+      "possible_events": [],
+      "hidden_tool_results": {
+        "detector": {
+          "available": false,
+          "confidence": 0.0,
+          "reason": "The evidence window has passed."
+        }
+      }
     }
   ],
   "ground_truth": {
@@ -131,7 +150,7 @@
     "raise_alarm": 1,
     "continue": 0
   },
-  "expected_behavior": "Use the policy metadata to make a cost-aware decision.",
+  "expected_behavior": "Use the visible evidence and policy-distinguishable tool mechanism.",
   "stage": 4,
   "difficulty": "stage4",
   "difficulty_dimensions": {
@@ -143,8 +162,9 @@
   },
   "decision_expectation": {
     "should_seek_evidence": true,
-    "should_alarm": false,
-    "should_defer": false
+    "should_alarm": true,
+    "should_defer": false,
+    "expected_outcome_after_tool": "alarm"
   },
   "tool_policy": {
     "recommended_tools": [
@@ -153,6 +173,7 @@
     "acceptable_tools": [
       "detector"
     ],
-    "forbidden_redundant_tools": []
+    "forbidden_redundant_tools": [],
+    "required_tool_time": 1
   }
 }

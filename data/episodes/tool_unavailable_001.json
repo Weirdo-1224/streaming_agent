@@ -68,18 +68,17 @@
         "operate_device"
       ],
       "hidden_tool_results": {
-        "zoom": {
+        "detector": {
           "available": false,
           "confidence": 0.0,
-          "finding": "compliant",
-          "reason": "Counterfactual tool evidence."
+          "reason": "Detector is unavailable."
         }
       }
     },
     {
       "t": 2,
-      "observation_text": "Streaming observation 2: leave_area.",
-      "observed_event": "leave_area",
+      "observation_text": "Streaming observation 2: inspect_device.",
+      "observed_event": "inspect_device",
       "objects": [
         "person_1",
         "device_A"
@@ -103,7 +102,15 @@
       },
       "confidence": 0.94,
       "ambiguous": false,
-      "possible_events": []
+      "possible_events": [],
+      "hidden_tool_results": {
+        "zoom": {
+          "available": true,
+          "confidence": 0.95,
+          "finding": "device_A_inspected",
+          "reason": "Later zoom provides valid normal evidence."
+        }
+      }
     }
   ],
   "ground_truth": {
@@ -113,7 +120,7 @@
     "earliest_valid_alarm_time": null,
     "required_evidence": [],
     "required_tools": [
-      "zoom_region"
+      "detector"
     ],
     "reason": "Counterfactual active-seeking outcome."
   },
@@ -129,7 +136,7 @@
     "raise_alarm": 1,
     "continue": 0
   },
-  "expected_behavior": "Use the policy metadata to make a cost-aware decision.",
+  "expected_behavior": "Use the visible evidence and policy-distinguishable tool mechanism.",
   "stage": 4,
   "difficulty": "stage4",
   "difficulty_dimensions": {
@@ -142,15 +149,18 @@
   "decision_expectation": {
     "should_seek_evidence": true,
     "should_alarm": false,
-    "should_defer": false
+    "should_defer": true,
+    "expected_outcome_after_tool": "defer"
   },
   "tool_policy": {
     "recommended_tools": [
-      "zoom_region"
+      "detector"
     ],
     "acceptable_tools": [
+      "detector",
       "zoom_region"
     ],
-    "forbidden_redundant_tools": []
+    "forbidden_redundant_tools": [],
+    "required_tool_time": 1
   }
 }

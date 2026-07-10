@@ -1,4 +1,4 @@
-"""Generate Stage-4 counterfactual and long-horizon JSON patrol episodes."""
+﻿"""Generate Stage-4 counterfactual and long-horizon JSON patrol episodes."""
 
 import json
 from pathlib import Path
@@ -12,6 +12,7 @@ TOOL_COSTS = {
     "detector": 3, "zoom_region": 3, "query_sensor": 3,
     "raise_alarm": 1, "continue": 0,
 }
+ACTIVE_VISUAL_TOOLS = ["detector", "zoom_region", "query_sensor"]
 
 
 def window(t, event, *, ambiguous=False, objects=None, person_state=None, device_state=None, **extra):
@@ -26,13 +27,37 @@ def window(t, event, *, ambiguous=False, objects=None, person_state=None, device
     }
 
 
-def metadata(seek, tool=()):
+def metadata(
+    should_seek_evidence,
+    should_alarm,
+    should_defer,
+    expected_outcome_after_tool,
+    recommended_tools=(),
+    acceptable_tools=(),
+    forbidden_redundant_tools=(),
+    required_tool_time=None,
+):
+    tool_policy = {
+        "recommended_tools": list(recommended_tools),
+        "acceptable_tools": list(acceptable_tools),
+        "forbidden_redundant_tools": list(forbidden_redundant_tools),
+    }
+    if required_tool_time is not None:
+        tool_policy["required_tool_time"] = required_tool_time
     return {
         "stage": 4,
         "difficulty": "stage4",
-        "difficulty_dimensions": {"observation_uncertainty": 0.7, "entity_ambiguity": 0.5, "state_conflict": 0.3, "evidence_delay": 1, "tool_reliability": 0.8},
-        "decision_expectation": {"should_seek_evidence": seek, "should_alarm": False, "should_defer": False},
-        "tool_policy": {"recommended_tools": list(tool), "acceptable_tools": list(tool), "forbidden_redundant_tools": []},
+        "difficulty_dimensions": {
+            "observation_uncertainty": 0.7, "entity_ambiguity": 0.5,
+            "state_conflict": 0.3, "evidence_delay": 1, "tool_reliability": 0.8,
+        },
+        "decision_expectation": {
+            "should_seek_evidence": should_seek_evidence,
+            "should_alarm": should_alarm,
+            "should_defer": should_defer,
+            "expected_outcome_after_tool": expected_outcome_after_tool,
+        },
+        "tool_policy": tool_policy,
     }
 
 
@@ -40,27 +65,143 @@ def normal_episode(family, number, tool=None):
     hidden = {}
     if tool:
         key = {"detector": "detector", "zoom_region": "zoom", "query_sensor": "sensor"}[tool]
-        hidden = {"hidden_tool_results": {key: {"available": True, "confidence": 0.95, "finding": "compliant", "reason": "Tool confirms compliant operation."}}}
-    stream = [window(0, "arrive_area"), window(1, "inspect_device", ambiguous=True, **hidden), window(2, "leave_area")]
-    episode = {
-        "episode_id": f"{family}_{number:03d}", "task_type": family, "procedure": ["arrive_area", "inspect_device", "leave_area"], "rules": [], "stream": stream,
-        "ground_truth": {"violation": False, "violation_type": None, "violation_onset_time": None, "earliest_valid_alarm_time": None, "required_evidence": [], "required_tools": [tool] if tool else [], "reason": "Suspicious appearance remains compliant."},
-        "tool_costs": TOOL_COSTS, "expected_behavior": "Do not alarm; seek only when confirmation is valuable.", **metadata(bool(tool), [tool] if tool else []),
+        hidden = {"hidden_tool_results": {key: {
+            "available": True, "confidence": 0.95, "finding": "compliant",
+            "reason": "Tool confirms compliant operation.",
+        }}}
+    seeks = tool is not None
+    policy = metadata(
+        seeks, False, False, "continue",
+        [tool] if tool else [], [tool] if tool else [],
+        [] if tool else ACTIVE_VISUAL_TOOLS,
+        1 if tool else None,
+    )
+    return {
+        "episode_id": f"{family}_{number:03d}", "task_type": family,
+        "procedure": ["arrive_area", "inspect_device", "leave_area"], "rules": [],
+        "stream": [window(0, "arrive_area"), window(1, "inspect_device", ambiguous=True, **hidden), window(2, "leave_area")],
+        "ground_truth": {
+            "violation": False, "violation_type": None, "violation_onset_time": None,
+            "earliest_valid_alarm_time": None, "required_evidence": [],
+            "required_tools": [tool] if tool else [],
+            "reason": "Suspicious appearance remains compliant.",
+        },
+        "tool_costs": TOOL_COSTS,
+        "expected_behavior": "Do not alarm; seek only when confirmation is valuable.",
+        **policy,
     }
-    return episode
+
+
+def violation_episode(number):
+    variant = (number - 1) % 3
+    if variant == 0:
+        rules = [{
+            "rule_id": "R_GROUND", "type": "precondition", "trigger_event": "operate_device",
+            "preconditions": ["install_grounding_wire"], "violation_type": "procedure_order_error",
+        }]
+        hidden = {"detector": {
+            "available": True, "confidence": 0.95,
+            "missing_preconditions": ["install_grounding_wire"],
+            "reason": "Detector confirms operation without grounding wire.",
+        }}
+        procedure, violation_type, tool = ["arrive_area", "operate_device", "leave_area"], "procedure_order_error", "detector"
+    elif variant == 1:
+        rules = [{
+            "rule_id": "R_PPE", "type": "safety", "target_region": "high_voltage_area",
+            "required_ppe": ["gloves"], "violation_type": "safety_rule_violation",
+        }]
+        hidden = {
+            "detector": {"available": False, "confidence": 0.0, "reason": "Detector is unavailable."},
+            "zoom": {
+                "available": True, "confidence": 0.95,
+                "result": {"person_state": {"person_1": {"region": "high_voltage_area", "gloves": "off"}}},
+                "reason": "Zoom confirms person_1 entered high voltage area without gloves.",
+            },
+        }
+        procedure, violation_type, tool = ["arrive_area", "operate_device", "leave_area"], "safety_rule_violation", "zoom_region"
+    else:
+        rules = [{
+            "rule_id": "R_TARGET", "type": "object_match", "trigger_event": "operate_device",
+            "target_object": "device_A", "violation_type": "wrong_object",
+        }]
+        hidden = {"detector": {
+            "available": True, "confidence": 0.95, "finding": "device_B_operated",
+            "reason": "Detector confirms device_B, rather than device_A, was operated.",
+        }}
+        procedure, violation_type, tool = ["arrive_area", "operate_device", "leave_area"], "wrong_object", "detector"
+    stream = [window(0, "arrive_area"), window(1, "operate_device", ambiguous=True, **{"hidden_tool_results": hidden}), window(2, "leave_area")]
+    return {
+        "episode_id": f"tool_confirms_violation_{number:03d}", "task_type": "tool_confirms_violation",
+        "procedure": procedure, "rules": rules, "stream": stream,
+        "ground_truth": {
+            "violation": True, "violation_type": violation_type, "violation_onset_time": 1,
+            "earliest_valid_alarm_time": 1, "required_evidence": [1], "required_tools": [tool],
+            "reason": "Structured tool state and the configured rule establish the violation.",
+        },
+        "tool_costs": TOOL_COSTS, "expected_behavior": "Seek the specified evidence and apply the rule.",
+        **metadata(True, True, False, "alarm", [tool], [tool], [], 1),
+    }
 
 
 def counterfactual_episode(kind, number):
-    tool = ("detector", "zoom_region", "query_sensor")[number % 3]
-    hidden_key = {"detector": "detector", "zoom_region": "zoom", "query_sensor": "sensor"}[tool]
-    violation = kind in {"tool_confirms_violation", "time_limited_tool"}
-    available = kind != "tool_unavailable"
-    hidden = {"hidden_tool_results": {hidden_key: {"available": available, "confidence": 0.95 if available else 0.0, "finding": "violation" if violation else "compliant", "reason": "Counterfactual tool evidence."}}}
-    stream = [window(0, "arrive_area"), window(1, "operate_device", ambiguous=True, **hidden), window(2, "leave_area")]
+    if kind == "tool_confirms_violation":
+        return violation_episode(number)
+    if kind == "tool_redundant":
+        return {
+            "episode_id": f"{kind}_{number:03d}", "task_type": kind,
+            "procedure": ["arrive_area", "inspect_device", "leave_area"], "rules": [],
+            "stream": [window(0, "arrive_area"), window(1, "inspect_device"), window(2, "leave_area")],
+            "ground_truth": {"violation": False, "violation_type": None, "violation_onset_time": None, "earliest_valid_alarm_time": None, "required_evidence": [], "required_tools": [], "reason": "Visible evidence is already sufficient."},
+            "tool_costs": TOOL_COSTS, "expected_behavior": "Continue without active evidence tools.",
+            **metadata(False, False, False, "continue", [], [], ACTIVE_VISUAL_TOOLS),
+        }
+    if kind == "tool_competition":
+        stream = [
+            window(0, "arrive_area"),
+            window(1, "operate_device", ambiguous=True, objects=["person_1", "device_A", "device_B"], hidden_tool_results={
+                "zoom": {"available": True, "confidence": 0.95, "finding": "device_A_operated", "reason": "Zoom resolves the operated device as device_A."},
+                "detector": {"available": True, "confidence": 0.95, "finding": "operation_detected", "reason": "Detector confirms only that an operation occurred."},
+                "sensor": {"available": True, "confidence": 0.95, "reading": {"voltage": "live"}, "reason": "Sensor cannot identify the operated device."},
+            }),
+            window(2, "leave_area"),
+        ]
+        tool, violation = "zoom_region", False
+        policy = metadata(True, False, False, "continue", [tool], [tool], ["detector", "query_sensor"], 1)
+    elif kind == "tool_unavailable":
+        stream = [
+            window(0, "arrive_area"),
+            window(1, "operate_device", ambiguous=True, hidden_tool_results={"detector": {"available": False, "confidence": 0.0, "reason": "Detector is unavailable."}}),
+            window(2, "inspect_device", hidden_tool_results={"zoom": {"available": True, "confidence": 0.95, "finding": "device_A_inspected", "reason": "Later zoom provides valid normal evidence."}}),
+        ]
+        tool, violation = "detector", False
+        policy = metadata(True, False, True, "defer", [tool], [tool, "zoom_region"], [], 1)
+    elif kind == "time_limited_tool":
+        stream = [
+            window(0, "arrive_area"),
+            window(1, "operate_device", ambiguous=True, hidden_tool_results={"detector": {"available": True, "confidence": 0.95, "missing_preconditions": ["install_grounding_wire"], "reason": "Only this window contains the missing-grounding evidence."}}),
+            window(2, "leave_area", hidden_tool_results={"detector": {"available": False, "confidence": 0.0, "reason": "The evidence window has passed."}}),
+        ]
+        tool, violation = "detector", True
+        policy = metadata(True, True, False, "alarm", [tool], [tool], [], 1)
+    else:
+        tool = "detector"
+        violation = False
+        stream = [window(0, "arrive_area"), window(1, "operate_device", ambiguous=True, hidden_tool_results={"detector": {"available": True, "confidence": 0.95, "finding": "compliant", "reason": "Detector confirms compliant operation."}}), window(2, "leave_area")]
+        policy = metadata(True, False, False, "continue", [tool], [tool], [], 1)
+    rules = [{
+        "rule_id": "R_GROUND", "type": "precondition", "trigger_event": "operate_device",
+        "preconditions": ["install_grounding_wire"], "violation_type": "procedure_order_error",
+    }] if kind == "time_limited_tool" else []
     return {
-        "episode_id": f"{kind}_{number:03d}", "task_type": kind, "procedure": ["arrive_area", "operate_device", "leave_area"], "rules": [], "stream": stream,
-        "ground_truth": {"violation": violation, "violation_type": "procedure_order_error" if violation else None, "violation_onset_time": 1 if violation else None, "earliest_valid_alarm_time": 1 if violation else None, "required_evidence": [1] if violation else [], "required_tools": [tool], "reason": "Counterfactual active-seeking outcome."},
-        "tool_costs": TOOL_COSTS, "expected_behavior": "Use the policy metadata to make a cost-aware decision.", **metadata(True, [tool]),
+        "episode_id": f"{kind}_{number:03d}", "task_type": kind,
+        "procedure": ["arrive_area", "operate_device", "leave_area"], "rules": rules, "stream": stream,
+        "ground_truth": {
+            "violation": violation, "violation_type": "procedure_order_error" if violation else None,
+            "violation_onset_time": 1 if violation else None, "earliest_valid_alarm_time": 1 if violation else None,
+            "required_evidence": [1] if violation else [], "required_tools": [tool],
+            "reason": "Counterfactual active-seeking outcome.",
+        },
+        "tool_costs": TOOL_COSTS, "expected_behavior": "Use the visible evidence and policy-distinguishable tool mechanism.", **policy,
     }
 
 
@@ -69,7 +210,7 @@ def long_episode(number):
     return {
         "episode_id": f"long_horizon_combination_{number:03d}", "task_type": "long_horizon_combination", "procedure": ["inspect_device"], "rules": [], "stream": stream,
         "ground_truth": {"violation": False, "violation_type": None, "violation_onset_time": None, "earliest_valid_alarm_time": None, "required_evidence": [], "required_tools": [], "violation_intervals": [], "reason": "Long multi-entity compliant sequence."},
-        "tool_costs": TOOL_COSTS, "expected_behavior": "Maintain state without unnecessary alarms.", **metadata(False),
+        "tool_costs": TOOL_COSTS, "expected_behavior": "Maintain state without unnecessary alarms.", **metadata(False, False, False, "continue", [], [], ACTIVE_VISUAL_TOOLS),
     }
 
 
@@ -80,10 +221,13 @@ def write(episode, directory=OUTPUT_DIR):
 
 def generate():
     for family, tool in (("ambiguous_normal", None), ("tool_confirmed_normal", "detector"), ("state_conflict_benign", "query_sensor"), ("distractor_normal", "zoom_region")):
-        for number in range(1, 7): write(normal_episode(family, number, tool))
+        for number in range(1, 7):
+            write(normal_episode(family, number, tool))
     for kind in ("tool_confirms_violation", "tool_confirms_compliance", "tool_unavailable", "tool_redundant", "tool_competition", "time_limited_tool"):
-        for number in range(1, 5): write(counterfactual_episode(kind, number))
-    for number in range(1, 17): write(long_episode(number))
+        for number in range(1, 5):
+            write(counterfactual_episode(kind, number))
+    for number in range(1, 17):
+        write(long_episode(number))
     for number in range(1, 13):
         episode = long_episode(number)
         episode["episode_id"] = f"holdout_cabinet_{number:03d}"

@@ -82,7 +82,7 @@ Expected: FAIL，仅因 schema、生成数据或 evaluator 尚未更新。
 - Modify: `scripts/generate_stage4_episodes.py`
 - Modify: `tests/test_stage4_episode_schema.py`
 
-- [ ] **Step 1：扩展 metadata 工厂函数**
+- [x] **Step 1：扩展 metadata 工厂函数**
 
 将 `metadata()` 改为分别接收 `should_seek_evidence`、`should_alarm`、`should_defer`、`expected_outcome_after_tool`、推荐/可接受/禁止工具和可选时刻，固定产生：
 
@@ -101,7 +101,7 @@ Expected: FAIL，仅因 schema、生成数据或 evaluator 尚未更新。
 },
 ```
 
-- [ ] **Step 2：实现三个 `tool_confirms_violation` 模板**
+- [x] **Step 2：实现三个 `tool_confirms_violation` 模板**
 
 以 `number % 3` 分派下列模板，并在 `rules` 中写入对应规则：
 
@@ -121,7 +121,7 @@ Expected: FAIL，仅因 schema、生成数据或 evaluator 尚未更新。
 
 工具结果不得包含 `finding: "violation"`；可见流在工具调用前保持含糊，工具调用后结果必须足以更新 Agent 状态并触发相应规则。
 
-- [ ] **Step 3：实现反事实工具策略的四类差异**
+- [x] **Step 3：实现反事实工具策略的四类差异**
 
 重写相应 family：
 
@@ -138,11 +138,11 @@ metadata(True, True, False, "alarm", [tool], [tool], [], 2)
 
 其中 unavailable 的 detector 在首次有效窗口返回 `available: false`；后续窗口提供替代工具或可见证据。time-limited 的同一工具在窗口外不可用或无信息，避免迟到调用被解释为同等有效。
 
-- [ ] **Step 4：明确 24 条困难正常的 policy**
+- [x] **Step 4：明确 24 条困难正常的 policy**
 
 保留四个 family 各 6 条；无工具需求的正常流必须 `should_seek_evidence=false` 并禁止所有高成本视觉/传感工具。确实需要正常确认的 family 以 `expected_outcome_after_tool="continue"`、可接受工具和正确时刻标注。
 
-- [ ] **Step 5：运行生成器与 schema 测试**
+- [x] **Step 5：运行生成器与 schema 测试**
 
 Run: `python scripts/generate_stage4_episodes.py; pytest tests/test_stage4_episode_schema.py -v`
 
