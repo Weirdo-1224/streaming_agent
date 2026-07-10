@@ -241,7 +241,7 @@ pytest
 
 Stage-4 expands this simulated benchmark with difficult normal episodes, counterfactual tool outcomes, long-horizon multi-entity streams, and a separate holdout set under `data/episodes/holdout/`. Regular experiments load only `data/episodes/*.json`; holdout episodes remain reserved for future generalization checks.
 
-The active-seeking table additionally reports `UnnecessaryTool` (the share of tool-call episodes where policy labels say no evidence seeking was needed) and `ToolPrecision` (the share where a needed tool call produces a successful seeking decision). These are mechanism-validation metrics for the JSON prototype, not real-video performance claims.
+The active-seeking table reports `UnnecessaryActiveToolRate` (the share of active evidence calls that are either forbidden by `tool_policy` or made when `should_seek_evidence` is false), `ToolPolicyPrecision` (the share of active evidence calls that use an `acceptable_tools` entry at the required time, if any), and `LegacyUsefulToolRate` (the legacy required-tools-hit approximation). These are mechanism-validation metrics for the JSON prototype, not real-video performance claims.
 
 
 ## Stage-4.1 Tool Semantics Alignment
