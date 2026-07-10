@@ -155,7 +155,7 @@ Expected: PASS，输出仍为 64 regular、12 holdout，且测试验证 24+24+16
 - Modify: `src/agents/stateseek_agent.py`
 - Modify: `tests/test_stateseek_active_seeking.py`
 
-- [ ] **Step 1：补充 zoom 与 sensor 的结构化状态整合测试**
+- [x] **Step 1：补充 zoom 与 sensor 的结构化状态整合测试**
 
 新增最小 episode，令 zoom 返回：
 
@@ -166,15 +166,15 @@ Expected: PASS，输出仍为 64 regular、12 holdout，且测试验证 24+24+16
 
 断言调用后 `_check_safety()` 可发现规则违规；另令 detector/zoom 提供 `finding: "device_B_operated"`，断言对象检查使用更新后的对象或 device state，而不是字符串专用特判。
 
-- [ ] **Step 2：实现统一的结构化工具状态更新**
+- [x] **Step 2：实现统一的结构化工具状态更新**
 
 让 `_integrate_detector()`、`_integrate_zoom()`、`_integrate_sensor()` 都先提取 `result.get("result", result)` 中的 `person_state`、`device_state`、`region_state`，并调用 `_update_state_from_hidden()`。保留 `missing_preconditions` 的既有整合；删除把泛化 `finding: violation` 解释为违规的可能性。
 
-- [ ] **Step 3：使对象匹配检查读取当前整合后的实体状态**
+- [x] **Step 3：使对象匹配检查读取当前整合后的实体状态**
 
 为 `device_B_operated` 映射一个可检查的当前对象/设备操作状态，使 `object_match` 规则在同一轮 re-evaluate 中可验证“规则目标 A，实际 B”。映射必须限定在明确的 device 操作 finding，不能把未知 finding 当作违规。
 
-- [ ] **Step 4：运行三类因果链测试**
+- [x] **Step 4：运行三类因果链测试**
 
 Run: `pytest tests/test_stateseek_active_seeking.py -v`
 

@@ -129,6 +129,8 @@ class StateSeekAgent(BaseAgent):
         detector_result = result.get("result", result)
         if isinstance(detector_result, dict):
             self._update_state_from_hidden(detector_result)
+        if result.get("finding") in {"device_B_operated", "device_B_operated_without_inspection"}:
+            self._update_state_from_hidden({"device_state": {"device_B": {"status": "operated"}}})
         if result.get("missing_preconditions"):
             self.memory.missing_preconditions.extend(result["missing_preconditions"])
             self.memory.risk_score = max(self.memory.risk_score, 0.8)
@@ -152,6 +154,9 @@ class StateSeekAgent(BaseAgent):
         self._record_tool_result(observation_t, ZOOM_REGION, result, confidence)
         if result.get("available") is False:
             return
+        zoom_result = result.get("result", result)
+        if isinstance(zoom_result, dict):
+            self._update_state_from_hidden(zoom_result)
         finding = result.get("finding", "")
         if finding in {"grounding_wire_missing", "device_B_operated", "device_B_operated_without_inspection", "device_B_label"}:
             self.memory.risk_score = max(self.memory.risk_score, 0.8)
@@ -173,7 +178,10 @@ class StateSeekAgent(BaseAgent):
         self._record_tool_result(observation_t, QUERY_SENSOR, result, confidence)
         if result.get("available") is False:
             return
-        reading = result.get("reading", {})
+        sensor_result = result.get("result", result)
+        if isinstance(sensor_result, dict):
+            self._update_state_from_hidden(sensor_result)
+        reading = sensor_result.get("reading", result.get("reading", {})) if isinstance(sensor_result, dict) else {}
         if isinstance(reading, dict):
             if reading.get("power_status") == "on" or reading.get("voltage") == "live":
                 self.memory.risk_score = max(self.memory.risk_score, 0.8)
@@ -352,7 +360,7 @@ class StateSeekAgent(BaseAgent):
         best_value = -1.0
         for action_type, params, _reason in candidates:
             value = self._tool_value(action_type, risk_score, uncertainty, gap, env)
-            if value > 0.5 and value > best_value:
+            if value >= 0.5 and value > best_value:
                 best = (action_type, params)
                 best_value = value
 
@@ -380,7 +388,7 @@ class StateSeekAgent(BaseAgent):
                 if (action_type2, params2) == best:
                     continue
                 value2 = self._tool_value(action_type2, risk_score, uncertainty, gap, env)
-                if value2 > 0.5:
+                if value2 >= 0.5:
                     result2 = self._call_tool(env, action_type2, observation, **params2)
                     if result2 is None:
                         continue
@@ -582,14 +590,13 @@ class StateSeekAgent(BaseAgent):
     def result(self, episode_id: str) -> dict:
         return super().result(episode_id, self.memory.snapshot())
 
-    @staticmethod
-    def _check_safety(observation: dict, rules: list[dict]) -> dict | None:
+    def _check_safety(self, observation: dict, rules: list[dict]) -> dict | None:
         for rule in rules:
             if rule.get("type") != "safety":
                 continue
             region = rule.get("target_region")
             required_ppe = rule.get("required_ppe", [])
-            for person_id, state in observation.get("person_state", {}).items():
+            for person_id, state in self.memory.person_state.items():
                 if state.get("region") != region:
                     continue
                 missing = [ppe for ppe in required_ppe if state.get(ppe) != "on"]
@@ -601,14 +608,25 @@ class StateSeekAgent(BaseAgent):
                     }
         return None
 
-    @staticmethod
-    def _check_wrong_object(observation: dict, rules: list[dict]) -> dict | None:
+    def _check_wrong_object(self, observation: dict, rules: list[dict]) -> dict | None:
         for rule in rules:
             if rule.get("type") != "object_match":
                 continue
             if rule.get("trigger_event") != observation.get("observed_event"):
                 continue
             target = rule.get("target_object")
+            operated_devices = [
+                device_id
+                for device_id, state in self.memory.device_state.items()
+                if isinstance(state, dict) and state.get("status") == "operated"
+            ]
+            if target and operated_devices and any(device_id != target for device_id in operated_devices):
+                actual = next(device_id for device_id in operated_devices if device_id != target)
+                return {
+                    "rule_id": rule["rule_id"],
+                    "violation_type": rule.get("violation_type", "wrong_object"),
+                    "reason": f"rule targets {target}, but tool-confirmed state shows {actual} operated",
+                }
             if target and target not in observation.get("objects", []):
                 return {
                     "rule_id": rule["rule_id"],

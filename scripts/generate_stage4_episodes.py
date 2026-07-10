@@ -1,4 +1,4 @@
-﻿"""Generate Stage-4 counterfactual and long-horizon JSON patrol episodes."""
+"""Generate Stage-4 counterfactual and long-horizon JSON patrol episodes."""
 
 import json
 from pathlib import Path
@@ -97,7 +97,7 @@ def violation_episode(number):
     if variant == 0:
         rules = [{
             "rule_id": "R_GROUND", "type": "precondition", "trigger_event": "operate_device",
-            "preconditions": ["install_grounding_wire"], "violation_type": "procedure_order_error",
+            "required_preconditions": ["install_grounding_wire"], "violation_type": "procedure_order_error",
         }]
         hidden = {"detector": {
             "available": True, "confidence": 0.95,
@@ -190,7 +190,7 @@ def counterfactual_episode(kind, number):
         policy = metadata(True, False, False, "continue", [tool], [tool], [], 1)
     rules = [{
         "rule_id": "R_GROUND", "type": "precondition", "trigger_event": "operate_device",
-        "preconditions": ["install_grounding_wire"], "violation_type": "procedure_order_error",
+        "required_preconditions": ["install_grounding_wire"], "violation_type": "procedure_order_error",
     }] if kind == "time_limited_tool" else []
     return {
         "episode_id": f"{kind}_{number:03d}", "task_type": kind,

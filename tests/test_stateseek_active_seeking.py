@@ -105,3 +105,35 @@ def test_tool_confirmed_violations_use_three_rule_derivable_mechanisms():
         result = run_agent(agent, episode)
         assert result["alarm"]["alarm"] is True, episode["episode_id"]
         assert result["alarm"]["violated_rule"], episode["episode_id"]
+
+
+def test_structured_sensor_result_updates_state_before_safety_rule_evaluation():
+    agent = StateSeekAgent(name="StateSeekAgent_full")
+    agent.reset()
+    observation = {
+        "t": 1,
+        "observed_event": "operate_device",
+        "person_state": {"person_1": {"region": "work_area", "gloves": "on"}},
+        "device_state": {"device_A": {"status": "idle"}},
+        "region_state": {},
+    }
+    agent.memory.add_observation(observation)
+    agent._integrate_sensor(
+        1,
+        {
+            "available": True,
+            "confidence": 0.95,
+            "result": {
+                "person_state": {
+                    "person_1": {"region": "high_voltage_area", "gloves": "off"}
+                }
+            },
+        },
+    )
+
+    _, issues, _, _, _ = agent._evaluate(
+        observation,
+        [{"rule_id": "R_PPE", "type": "safety", "target_region": "high_voltage_area", "required_ppe": ["gloves"]}],
+    )
+
+    assert issues[0]["rule_id"] == "R_PPE"

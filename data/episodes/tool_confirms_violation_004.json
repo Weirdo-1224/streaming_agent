@@ -11,7 +11,7 @@
       "rule_id": "R_GROUND",
       "type": "precondition",
       "trigger_event": "operate_device",
-      "preconditions": [
+      "required_preconditions": [
         "install_grounding_wire"
       ],
       "violation_type": "procedure_order_error"
