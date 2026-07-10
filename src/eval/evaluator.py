@@ -32,6 +32,9 @@ class Evaluator:
         }
         called_required_tools = called_tool_types & required_tools
         total_tool_calls = len(actions)
+        should_seek_evidence = bool(
+            episode.get("decision_expectation", {}).get("should_seek_evidence", False)
+        )
         useful_tool_calls = sum(
             1
             for action in actions
@@ -111,6 +114,11 @@ class Evaluator:
             "active_seeking_success": active_seeking_success,
             "required_tool_recall": required_tool_recall,
             "total_tool_calls": total_tool_calls,
+            "should_seek_evidence": should_seek_evidence,
+            "unnecessary_tool_call": bool(total_tool_calls and not should_seek_evidence),
+            "effective_tool_call": bool(
+                total_tool_calls and should_seek_evidence and active_seeking_success
+            ),
             "useful_tool_calls": useful_tool_calls,
             "useful_tool_call_rate": useful_tool_call_rate,
             "conflict_resolution_correct": conflict_resolution_correct,
@@ -202,6 +210,15 @@ class Evaluator:
         avg_early_alarm_severity = safe_mean(
             [row.get("early_alarm_severity") for row in early_severity_rows]
         )
+        tool_call_rows = [row for row in rows if row.get("total_tool_calls", 0)]
+        unnecessary_tool_rate = (
+            sum(1 for row in tool_call_rows if row.get("unnecessary_tool_call", not row.get("should_seek_evidence", False)))
+            / len(tool_call_rows) if tool_call_rows else None
+        )
+        tool_precision = (
+            sum(1 for row in tool_call_rows if row.get("effective_tool_call", row.get("should_seek_evidence", False) and row.get("active_seeking_success", False)))
+            / len(tool_call_rows) if tool_call_rows else None
+        )
 
         return {
             "count": n,
@@ -234,6 +251,8 @@ class Evaluator:
                 [row.get("cost_normalized_score_0_05") for row in rows]
             ),
             "avg_early_alarm_severity": avg_early_alarm_severity,
+            "unnecessary_tool_rate": unnecessary_tool_rate,
+            "tool_precision": tool_precision,
         }
 
     def evaluate_all(self, evaluated_results: list[dict]) -> dict:

@@ -1,0 +1,158 @@
+{
+  "episode_id": "time_limited_tool_003",
+  "task_type": "time_limited_tool",
+  "procedure": [
+    "arrive_area",
+    "operate_device",
+    "leave_area"
+  ],
+  "rules": [],
+  "stream": [
+    {
+      "t": 0,
+      "observation_text": "Streaming observation 0: arrive_area.",
+      "observed_event": "arrive_area",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "work_area",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "idle"
+        }
+      },
+      "region_state": {
+        "work_area": {
+          "risk_level": "medium"
+        }
+      },
+      "confidence": 0.94,
+      "ambiguous": false,
+      "possible_events": []
+    },
+    {
+      "t": 1,
+      "observation_text": "Streaming observation 1: operate_device.",
+      "observed_event": "operate_device",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "work_area",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "idle"
+        }
+      },
+      "region_state": {
+        "work_area": {
+          "risk_level": "medium"
+        }
+      },
+      "confidence": 0.55,
+      "ambiguous": true,
+      "possible_events": [
+        "operate_device"
+      ],
+      "hidden_tool_results": {
+        "detector": {
+          "available": true,
+          "confidence": 0.95,
+          "finding": "violation",
+          "reason": "Counterfactual tool evidence."
+        }
+      }
+    },
+    {
+      "t": 2,
+      "observation_text": "Streaming observation 2: leave_area.",
+      "observed_event": "leave_area",
+      "objects": [
+        "person_1",
+        "device_A"
+      ],
+      "person_state": {
+        "person_1": {
+          "region": "work_area",
+          "helmet": "on",
+          "gloves": "on"
+        }
+      },
+      "device_state": {
+        "device_A": {
+          "status": "idle"
+        }
+      },
+      "region_state": {
+        "work_area": {
+          "risk_level": "medium"
+        }
+      },
+      "confidence": 0.94,
+      "ambiguous": false,
+      "possible_events": []
+    }
+  ],
+  "ground_truth": {
+    "violation": true,
+    "violation_type": "procedure_order_error",
+    "violation_onset_time": 1,
+    "earliest_valid_alarm_time": 1,
+    "required_evidence": [
+      1
+    ],
+    "required_tools": [
+      "detector"
+    ],
+    "reason": "Counterfactual active-seeking outcome."
+  },
+  "tool_costs": {
+    "observe_current_window": 1,
+    "get_recent_history": 2,
+    "query_procedure": 1,
+    "query_rule": 1,
+    "query_rule_detail": 2,
+    "detector": 3,
+    "zoom_region": 3,
+    "query_sensor": 3,
+    "raise_alarm": 1,
+    "continue": 0
+  },
+  "expected_behavior": "Use the policy metadata to make a cost-aware decision.",
+  "stage": 4,
+  "difficulty": "stage4",
+  "difficulty_dimensions": {
+    "observation_uncertainty": 0.7,
+    "entity_ambiguity": 0.5,
+    "state_conflict": 0.3,
+    "evidence_delay": 1,
+    "tool_reliability": 0.8
+  },
+  "decision_expectation": {
+    "should_seek_evidence": true,
+    "should_alarm": false,
+    "should_defer": false
+  },
+  "tool_policy": {
+    "recommended_tools": [
+      "detector"
+    ],
+    "acceptable_tools": [
+      "detector"
+    ],
+    "forbidden_redundant_tools": []
+  }
+}

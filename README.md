@@ -237,3 +237,9 @@ pytest
 8. 增加更复杂的状态图记忆。
 9. 增加真实电力巡检数据。
 10. 增加可视化实验报告。
+## Stage-4 Dataset Hardening
+
+Stage-4 expands this simulated benchmark with difficult normal episodes, counterfactual tool outcomes, long-horizon multi-entity streams, and a separate holdout set under `data/episodes/holdout/`. Regular experiments load only `data/episodes/*.json`; holdout episodes remain reserved for future generalization checks.
+
+The active-seeking table additionally reports `UnnecessaryTool` (the share of tool-call episodes where policy labels say no evidence seeking was needed) and `ToolPrecision` (the share where a needed tool call produces a successful seeking decision). These are mechanism-validation metrics for the JSON prototype, not real-video performance claims.
+
